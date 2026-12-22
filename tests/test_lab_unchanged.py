@@ -15,6 +15,8 @@ import os
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "4dcb67d2b1654d74d065b588acbde7831e6f5737"
 ORIGINAL = json.loads((ROOT / "tests/fixtures/dissection-original.json").read_text(encoding="utf-8"))
+RETIRED = json.loads((ROOT / "tests/fixtures/retired-product-switcher.json").read_text(encoding="utf-8"))["entries"]
+RETIRED_COPY = json.loads((ROOT / "tests/fixtures/retired-product-switcher.json").read_text(encoding="utf-8"))["copyChanges"]
 spec = importlib.util.spec_from_file_location("dissection_builder", ROOT / "scripts/build-dissection.py")
 BUILDER = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(BUILDER)
@@ -66,6 +68,21 @@ def region(text, start, end):
     return text.split(start, 1)[1].split(end, 1)[0]
 
 
+def restore_retired_switcher(text):
+    # December 22: remove only the retired product link and logo. Reconstruct
+    # those historical lines for the original immutable fingerprints; assert
+    # that neither line remains in production and protect every other byte.
+    for entry in RETIRED:
+        if entry["line"] in text or text.count(entry["anchor"]) != 1:
+            raise AssertionError("Retired switcher removal is missing or ambiguous")
+        text = text.replace(entry["anchor"], entry["line"] + entry["anchor"], 1)
+    for change in RETIRED_COPY:
+        if change["original"] in text or text.count(change["current"]) != 1:
+            raise AssertionError("Retired founder copy removal is missing or ambiguous")
+        text = text.replace(change["current"], change["original"], 1)
+    return text
+
+
 class DissectionUnchanged(unittest.TestCase):
     def test_lab_sources_artifact_and_shared_dependencies_are_original_blobs(self):
         self.assertEqual(ORIGINAL["base"], BASE)
@@ -81,6 +98,9 @@ class DissectionUnchanged(unittest.TestCase):
         self.assertEqual(len(hashes), len(files))
         for name, actual in zip(files, hashes):
             with self.subTest(file=name):
+                if name == "src/_switcher.html":
+                    restored = restore_retired_switcher((ROOT / name).read_text(encoding="utf-8"))
+                    actual = subprocess.check_output(["git", "hash-object", "--stdin"], cwd=ROOT, input=restored.encode()).decode().strip()
                 if name not in APPROVED:
                     self.assertEqual(actual, expected[name], f"Dissection boundary changed: {name}")
         tracked = set(git("ls-files", "src/lab").splitlines())
@@ -101,7 +121,7 @@ class DissectionUnchanged(unittest.TestCase):
         # bodies with the sentinel below. A separate shell hash lets a shallow
         # CI checkout verify preservation without fetching old Git history.
         expected = (ROOT / "tests/fixtures/dissection-shell.sha256").read_text().strip()
-        after = (ROOT / "lab.html").read_text(encoding="utf-8")
+        after = restore_retired_switcher((ROOT / "lab.html").read_text(encoding="utf-8"))
         for name in BUILDER.MODULES:
             pattern = BUILDER.slot_pattern(name)
             self.assertEqual(len(pattern.findall(after)), 1, name)
@@ -115,7 +135,7 @@ class DissectionUnchanged(unittest.TestCase):
 
     def test_app_immersive_launcher_regions_remain_identical(self):
         after = (ROOT / "app.html").read_text(encoding="utf-8").strip()
-        normalized = normalize_approved_launcher_routing(after)
+        normalized = restore_retired_switcher(normalize_approved_launcher_routing(after))
         for boundary in ORIGINAL["regions"]:
             with self.subTest(region=boundary["start"]):
                 content = region(normalized, boundary["start"], boundary["end"])

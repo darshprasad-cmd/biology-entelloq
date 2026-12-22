@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,7 +23,9 @@ jobs:
         with:
           node-version: "22"
       - name: Learning workflow and original-lab boundary
-        run: node scripts/check-learning.cjs
+        run: |
+          node scripts/build-scientific-catalog.cjs --check
+          node scripts/check-learning.cjs
       - name: Verify learning-tool source slots and assets
         run: |
           python scripts/build-learning-tools.py --check
@@ -36,11 +39,15 @@ jobs:
           python scripts/build-single-file.py --check
           node --check src/single-file/host.js
           node --check src/single-file/bridge.js
+      - name: Build the web delivery artifact
+        run: |
+          python scripts/build-single-file.py --web --output web-dist
+          python scripts/build-single-file.py --web --output web-dist --check
       - name: Verify isolated single-file browser behavior
         env:
           BIOLOGY_PLAYWRIGHT_MODULES: ${{ runner.temp }}/biology-browser/node_modules
         run: |
-          npm install --prefix "$RUNNER_TEMP/biology-browser" --no-save playwright@1.62.1
+          npm install --prefix "$RUNNER_TEMP/biology-browser" --no-save playwright@1.62.1 axe-core@4.12.1
           "$RUNNER_TEMP/biology-browser/node_modules/.bin/playwright" install --with-deps chromium
           node scripts/check-single-file-browser.cjs
           node scripts/check-opening-browser.cjs
@@ -53,6 +60,10 @@ jobs:
           node scripts/check-learning-host-quality.cjs
           node scripts/check-learning-host-quality.cjs --portable
           node scripts/check-protein-browser.cjs
+          node scripts/check-model-resume-browser.cjs
+          node scripts/check-product-excellence-browser.cjs --portable
+          node scripts/check-product-excellence-browser.cjs --file
+          node scripts/check-web-delivery-browser.cjs
       - name: Save single-file browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -64,6 +75,7 @@ jobs:
             docs/learning-tools/
             docs/visual-tools/
             docs/host-quality/
+            docs/product-excellence/
           if-no-files-found: ignore
       - name: Preserve deploy invariants
         run: |
@@ -80,3 +92,58 @@ jobs:
             echo "::error::committed environment file found"
             exit 1
           fi
+      - name: Verify the tested web artifact is current
+        run: python scripts/build-single-file.py --web --output web-dist --check
+      - name: Upload the validated Pages artifact
+        # Keep the existing uploader's dotfile behavior for the generated site.
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web-dist
+
+  # The artifact is uploaded by the successful validation job above. This job
+  # never checks out or rebuilds another revision.
+  deploy:
+    name: Deploy validated GitHub Pages artifact
+    needs: static
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Verify publishing source and current commit
+        id: release
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import json, os, urllib.request
+
+          def github(path):
+              request = urllib.request.Request(
+                  os.environ['GITHUB_API_URL'] + '/repos/' + os.environ['GITHUB_REPOSITORY'] + path,
+                  headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                           'Accept': 'application/vnd.github+json',
+                           'X-GitHub-Api-Version': '2022-11-28'})
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+
+          if github('/pages').get('build_type') != 'workflow':
+              raise SystemExit('Set Settings > Pages > Source to GitHub Actions before releasing. Branch publishing bypasses this validation gate.')
+          current = github('/commits/main')['sha'] == os.environ['GITHUB_SHA']
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              output.write('current=' + str(current).lower() + '\n')
+          if not current:
+              print('::notice::A newer main commit exists; this validated artifact will not replace it.')
+      - name: Deploy the validated artifact
+        if: steps.release.outputs.current == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v4

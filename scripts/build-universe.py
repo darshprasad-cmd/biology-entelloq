@@ -5,6 +5,7 @@ The full assembler is deliberately not executed. --check never writes files.
 import argparse
 import hashlib
 import importlib.util
+import json
 from pathlib import Path
 import re
 
@@ -23,7 +24,20 @@ def shell(text):
         if len(pattern.findall(text)) != 1:
             raise ValueError(f"Expected exactly one Universe slot: {name}")
         text = pattern.sub(lambda m: m[1] + "APPROVED UNIVERSE SOURCE SLOT\n", text)
-    return text.replace("\r\n", "\n")
+    text = text.replace("\r\n", "\n")
+    # The retired product's two switcher entries were expressly removed on
+    # December 22. Reconstruct only those historical bytes for the unchanged
+    # original fingerprint; no removed entry is emitted into the artifact.
+    retired = json.loads((ROOT / "tests/fixtures/retired-product-switcher.json").read_text(encoding="utf-8"))
+    for entry in retired["entries"]:
+        if entry["line"] in text or text.count(entry["anchor"]) != 1:
+            raise ValueError("Retired product removal is missing or ambiguous")
+        text = text.replace(entry["anchor"], entry["line"] + entry["anchor"], 1)
+    for change in retired["copyChanges"]:
+        if change["original"] in text or text.count(change["current"]) != 1:
+            raise ValueError("Retired founder copy removal is missing or ambiguous")
+        text = text.replace(change["current"], change["original"], 1)
+    return text
 
 
 def render():

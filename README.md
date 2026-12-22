@@ -5,30 +5,34 @@ The biological sibling of [Physics Entelloq](https://physics.entelloq.com).
 
 Live at **[biology.entelloq.com](https://biology.entelloq.com)**
 
-## One HTML application
+## Web delivery and the offline application
 
-The complete published product is now **one portable `index.html`**: the landing
-page, workspace, eight learning sections, Dissection Lab and Biology Universe.
-Navigation stays inside this file. Its scripts, styles, preview images, Three.js,
-and prepared frog/cockroach models are embedded; no companion folder is needed.
-The workspace starts before the large specimen payloads finish downloading.
-Models remain inside the same file and are prepared when a specimen is opened.
+The hosted site uses the existing single-document workspace with local assets
+fetched only when a view needs them. Opening the landing page does not download
+specimen models, the semantic-search runtime or optional renderers. Assets use
+content-addressed URLs so repeat visits can reuse the browser cache.
+
+```bash
+python scripts/build-single-file.py --web --output web-dist
+python scripts/build-single-file.py --web --output web-dist --check
+```
+
+GitHub Pages publishes `web-dist/` only after its required checks pass. The launch
+footer links to `downloads/biology-entelloq-offline.html`, the complete portable
+application. That download contains every local dependency in one HTML file.
+
+The original offline build remains available:
 
 ```bash
 python scripts/build-single-file.py
 ```
 
-Open `dist/index.html`, or copy and rename that file anywhere. Current Chrome,
-Edge, Firefox and Safari support the browser decompression used by the package.
-The existing pages and modules remain editable source inputs, with separate
-document scopes inside the bundle so their styles and simulations cannot collide.
-Run the relevant source builder first after editing a generated source slot, then
-rebuild the single-file application.
-
-GitHub Pages publishes only `dist/`. Its `404.html` is a small compatibility
-redirect for old links such as `/app.html#lab` or `/lessons.html#diffusion`;
-it contains no additional application. `CNAME` and `.nojekyll` are hosting metadata.
-The application itself can be shared using **only `dist/index.html`**.
+Open `dist/index.html`, or copy and rename it anywhere. Current Chrome, Edge,
+Firefox and Safari support the browser decompression used by the package.
+Source pages remain editable inputs, with separate document scopes inside both
+outputs so their styles and simulations cannot collide. Run the relevant source
+builder after editing a generated source slot, then rebuild both distributions.
+The small `404.html` preserves old links such as `/app.html#lab`.
 
 Local lessons, experiments, notebooks, specimen models and Universe work without
 network access. Live AI, Google sign-in, optional hand-tracking model downloads,
@@ -44,6 +48,7 @@ node scripts/check-learning.cjs
 python scripts/build-single-file.py --check
 node scripts/check-single-file-browser.cjs
 node scripts/check-opening-browser.cjs
+node scripts/check-web-delivery-browser.cjs
 node scripts/check-exam-answers-browser.cjs
 node tests/check-ai-answer-formatting.cjs
 ```
@@ -254,7 +259,7 @@ no build step for the pages themselves, no runtime dependencies.
 ---
 
 Built by **Darsh Prasad**.
-Part of the Entelloq family — Physics Entelloq · Quant Entelloq · Biology Entelloq.
+Part of the Entelloq family — Physics Entelloq · Biology Entelloq.
 
 ### Shared Entelloq navigation
 

@@ -1,5 +1,5 @@
-/* The only physical document. Authored section scopes share its embedded files,
- * origin and storage; no server, service worker or extracted files are needed. */
+/* Authored section scopes share one host, origin and storage. The portable
+ * build embeds files; the hosted build fetches content-addressed assets on use. */
 (async function () {
   'use strict';
   const workspace = document.getElementById('bioq-workspace');
@@ -32,6 +32,11 @@
     asset.available.catch(() => {}); // A truncated unused model is not an unhandled rejection.
     assets.set(path, asset);
   }
+  for (const [path, entry] of Object.entries(manifest.assets)) if (entry.external) {
+    const url = new URL(entry.external, base);
+    if (url.origin !== base.origin) throw new Error('The workspace asset location is invalid.');
+    assets.set(path, {type:entry.type, url:url.href, external:true});
+  }
   function waitFor(promise, signal, win = window) {
     if (signal?.aborted) return Promise.reject(new win.DOMException('Request aborted', 'AbortError'));
     return new Promise((resolve, reject) => {
@@ -44,6 +49,28 @@
   }
   async function assetBytes(asset, signal, win = window) {
     if (asset.bytes) return asset.bytes;
+    if (asset.external) {
+      if (signal?.aborted) throw new win.DOMException('Request aborted', 'AbortError');
+      if (!asset.downloading) {
+        const controller = new AbortController();
+        let timeout;
+        const transfer = fetch(asset.url, {signal:controller.signal}).then(response => {
+          if (!response.ok) throw new Error('The learning resource could not download. Please try again.');
+          return response.arrayBuffer();
+        });
+        const deadline = new Promise((_, reject) => {timeout = setTimeout(() => {
+          controller.abort();
+          reject(new Error('The learning resource download timed out. Please try again.'));
+        }, 90000);});
+        const download = Promise.race([transfer, deadline]).then(bytes => (asset.bytes = new Uint8Array(bytes)))
+          .finally(() => clearTimeout(timeout));
+        asset.downloading = download;
+        // A failed request may be retried. One cancelled view must not cancel
+        // a shared download still needed by another view.
+        download.catch(() => {if (asset.downloading === download) asset.downloading = null;});
+      }
+      return waitFor(asset.downloading, signal, win);
+    }
     await waitFor(asset.available, signal, win);
     // An abort can win between the arrival promise settling and this
     // continuation. Do not start a model decode for an already-cancelled visit.
@@ -107,9 +134,21 @@
     if (mode === 'replace' || location.hash === hash) history.replaceState(state, '', url);
     else history.pushState(state, '', url);
   }
+  function ownsNavigation(context) {
+    if (!context || context.superseded) return false;
+    const frame = context.frame;
+    if (frame?.isConnected === false) return false;
+    if (!frame || frame === workspace) return true;
+    const owner = contextFor(frame.ownerDocument.defaultView);
+    if (owner && !ownsNavigation(owner)) return false;
+    // Home and immersive routes retain the reading frame. Its queued callbacks
+    // may finish, but only the selected section may change the package route.
+    return frame.id !== 'viewFrame' || owner?.page !== 'app.html' ||
+      owner.url.hash.slice(1).split('/')[0] === context.page.replace(/\.html$/, '');
+  }
   function commit(win, url, mode = 'push', state = null) {
     const context = contextFor(win);
-    if (!context) return;
+    if (!ownsNavigation(context)) return;
     context.url = url;
     if (context.restoring) return;
     const hash = routeFor(url);
@@ -123,6 +162,7 @@
   function render(name, route) {
     let html = pages.get(name);
     if (!html) throw new Error('The embedded section is missing: ' + name);
+    if (manifest.delivery === 'web') html = html.replace('data-bioq-offline-download hidden', 'data-bioq-offline-download download href="' + new URL('downloads/biology-entelloq-offline.html', base).href + '"');
     // Replace complete local asset literals in HTML, inline CSS and JavaScript.
     // GLB URLs remain relative for the existing validating fetch boundary.
     for (const [path, asset] of assets) {
@@ -171,7 +211,7 @@
       return true;
     }
     // Invalidate a queued ready signal even when a forced reload uses the same URL.
-    if (old) old.ready = false;
+    if (old) {old.ready = false; old.superseded = true;}
     // srcdoc takes precedence over src. Keep src as a logical identity for the
     // existing validated frame bridges and MutationObservers, without a fetch.
     const mount = () => {
@@ -196,7 +236,11 @@
     return true;
   }
   function navigate(win, value, mode = 'push') {
-    const context = contextFor(win), url = logical(value, context?.url.href);
+    const context = contextFor(win);
+    // Consume outgoing-document callbacks; falling through would navigate the
+    // native iframe after its replacement has already become the route owner.
+    if (context && !ownsNavigation(context)) return true;
+    const url = logical(value, context?.url.href);
     const name = url && localPath(url.href);
     if (!pages.has(name)) return false;
     const route = routeFor(url);
@@ -242,6 +286,7 @@
       }
       return;
     }
+    if (current) {current.ready = false; current.superseded = true;}
     workspace.srcdoc = render(name, route.href);
   }
   window.BioqPackage = {
@@ -256,6 +301,7 @@
       const context = {url, page, frame:win.frameElement, ready:false}; contexts.set(win, context);
       win.BioqContext = context;
       win.addEventListener('DOMContentLoaded', () => {
+        if (context.superseded) return;
         context.ready = true;
         readingReady(win, context);
         if (context.frame === workspace) { document.title = win.document.title || 'Biology Entelloq'; loading.hidden = true; }
@@ -276,7 +322,7 @@
   };
   try {
     if (!window.DecompressionStream) throw new Error('Please open this file in a current version of Chrome, Edge, Firefox or Safari.');
-    await inBatches(Object.entries(manifest.assets).filter(([,entry]) => !entry.deferred), 8, async ([path, entry]) => {
+    await inBatches(Object.entries(manifest.assets).filter(([,entry]) => !entry.deferred && !entry.external), 8, async ([path, entry]) => {
       const bytes = await unpack(entry.data);
       assets.set(path, {bytes,type:entry.type,url:URL.createObjectURL(new Blob([bytes], {type:entry.type}))});
     });

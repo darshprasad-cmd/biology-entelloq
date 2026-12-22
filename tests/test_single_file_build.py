@@ -331,6 +331,27 @@ if (location.origin !== 'null') parent.postMessage({bioqContext: value}, locatio
         self.assertIn('"learn.html":"learn"', redirect)
         self.assertIn('location.replace("/"', redirect)
 
+    def test_web_delivery_keeps_documents_and_asset_bytes_without_eager_payloads(self):
+        manifest_source = BUILDER.build_manifest()
+        external = {}
+        with patch.object(BUILDER, "build_manifest", return_value=manifest_source):
+            portable = BUILDER.render_output()
+            hosted = BUILDER.render_output(web_assets=external)
+        match = re.search(r'<script id="bioq-manifest" type="application/json">(.*?)</script>', hosted, re.S)
+        manifest = json.loads(match.group(1))
+        self.assertEqual(manifest["pages"], manifest_source["pages"])
+        self.assertEqual(manifest["delivery"], "web")
+        self.assertLess(len(hosted), len(portable) * .25)
+        self.assertNotIn('id="bioq-deferred-asset-', hosted)
+        for name, entry in manifest["assets"].items():
+            self.assertNotIn("data", entry)
+            self.assertRegex(entry["external"], r'^assets/web/[0-9a-f]{24}\.')
+            self.assertEqual(external[entry["external"]], unpack(manifest_source["assets"][name]["data"]))
+        repeated = {}
+        with patch.object(BUILDER, "build_manifest", return_value=manifest_source):
+            self.assertEqual(BUILDER.render_output(web_assets=repeated), hosted)
+        self.assertEqual(repeated, external)
+
 
 if __name__ == "__main__":
     unittest.main()

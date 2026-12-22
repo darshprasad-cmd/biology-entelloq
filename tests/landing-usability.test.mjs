@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import restoreRetiredSwitcher from './helpers/retired-product.cjs';
 
 const root = new URL('../', import.meta.url);
 const html = fs.readFileSync(new URL('index.html', root), 'utf8').replace(/\r\n/g, '\n');
@@ -87,7 +88,7 @@ test('shared atmosphere, authentication and ecosystem navigation retain their de
   assert.equal(digest(script('atmo-js')), '4b0b2ab59cac6a1dca6d7ee98e3a9dc075b385b373adb6bcb2fa1f03186694c8');
   assert.equal(digest(script('auth-js')), '223931103e78d278e187b66f8c222014306d7707a4a39c254cc0ed62ce12d83e');
   const switcher = html.match(/<!-- ENTELLOQ-ECOSYSTEM-SWITCHER:START -->[\s\S]*?<!-- ENTELLOQ-ECOSYSTEM-SWITCHER:END -->/)[0];
-  assert.equal(digest(switcher), '89543835a17307f5c8e7e9488f426c12312e841e221a33b1b68be88b3caf7f84');
+  assert.equal(digest(restoreRetiredSwitcher(switcher)), '89543835a17307f5c8e7e9488f426c12312e841e221a33b1b68be88b3caf7f84');
 });
 
 test('enzyme slider reports zero without substrate, half maximum at Km, and saturation at high concentration', () => {

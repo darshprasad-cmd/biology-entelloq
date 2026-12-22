@@ -5,15 +5,67 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname,'../src/single-file/host.js'),'utf8');
 const helpers = source.slice(source.indexOf('  function waitFor('),source.indexOf('  async function inBatches('));
-function setup(unpack, delay = value => value) {
+function setup(unpack, delay = value => value, fetchImpl = () => {throw new Error('Unexpected network request');}) {
   let removed = 0;
-  const context = vm.createContext({window:{DOMException},DOMException,unpack,clearTimeout,
+  const context = vm.createContext({window:{DOMException},DOMException,AbortController,unpack,clearTimeout,fetch:fetchImpl,
     setTimeout:(callback,ms)=>setTimeout(callback,delay(ms)),
     document:{getElementById:()=>({textContent:'encoded-model',remove:()=>removed++})}});
   vm.runInContext(helpers + ';globalThis.api={waitFor,assetBytes};',context);
   return {api:context.api,removed:()=>removed};
 }
 const tick = () => new Promise(resolve=>setImmediate(resolve));
+
+test('hosted resources are lazy, share successful bytes and retry failed downloads',async()=>{
+  let requests=0;
+  const {api}=setup(()=>assert.fail('Hosted data must not decode an embedded payload'),v=>v,async()=>{
+    requests++;
+    return {ok:requests>1,arrayBuffer:async()=>new Uint8Array([1,2,3]).buffer};
+  });
+  const asset={external:true,url:'https://example.test/assets/model.glb'};
+  assert.equal(requests,0);
+  await assert.rejects(api.assetBytes(asset),/could not download/);
+  await tick();
+  const [first,second]=await Promise.all([api.assetBytes(asset),api.assetBytes(asset)]);
+  assert.equal(first,second);assert.deepEqual(Array.from(first),[1,2,3]);assert.equal(requests,2);
+  assert.equal(await api.assetBytes(asset),first);assert.equal(requests,2);
+});
+
+test('cancelling one hosted-resource consumer preserves a concurrent download',async()=>{
+  let complete,requests=0;
+  const {api}=setup(()=>assert.fail('Unexpected decode'),v=>v,()=>{requests++;return new Promise(resolve=>{complete=resolve;});});
+  const asset={external:true,url:'https://example.test/assets/model.glb'},controller=new AbortController();
+  const cancelled=api.assetBytes(asset,controller.signal),surviving=api.assetBytes(asset);
+  controller.abort();await assert.rejects(cancelled,error=>error.name==='AbortError');
+  complete({ok:true,arrayBuffer:async()=>new Uint8Array([7]).buffer});
+  assert.deepEqual(Array.from(await surviving),[7]);assert.equal(requests,1);
+});
+
+test('a stalled shared download expires and a later visit retries',async()=>{
+  let requests=0,firstSignal;
+  const {api}=setup(()=>assert.fail('Unexpected decode'),()=>10,(_,options)=>{
+    requests++;
+    if(requests===1){firstSignal=options.signal;return new Promise(()=>{});}
+    return Promise.resolve({ok:true,arrayBuffer:async()=>new Uint8Array([9]).buffer});
+  });
+  const asset={external:true,url:'https://example.test/assets/model.glb'};
+  await assert.rejects(api.assetBytes(asset),/timed out/);
+  assert.equal(firstSignal.aborted,true);await tick();
+  assert.deepEqual(Array.from(await api.assetBytes(asset)),[9]);assert.equal(requests,2);
+});
+
+test('cosmetic shell refresh preserves a pending route and its recovery deadline',()=>{
+  const app=fs.readFileSync(path.join(__dirname,'../app.html'),'utf8');
+  const refresh=app.slice(app.indexOf('function refreshShellNavigation('),app.indexOf('window.BioShell='));
+  assert.match(app,/refresh:refreshShellNavigation/);
+  const label={textContent:'Lab / Osmosis Lab'},active=[],pending={src:'./labs.html?embed=1#osmosis'};
+  const sandbox=vm.createContext({current:'labs',BYKEY:{labs:{label:'Virtual Labs'},home:{label:'Explore'}},
+    $:selector=>{assert.equal(selector,'#routeLabel');return label;},setActive:key=>active.push(key),pending,loadTimer:123,
+    routeFromHash(){assert.fail('Relabeling must not navigate');},clearTimeout(){assert.fail('Relabeling must not cancel recovery');}});
+  vm.runInContext(refresh+';globalThis.refresh=refreshShellNavigation;',sandbox);
+  sandbox.refresh();assert.deepEqual(active,['labs']);assert.equal(label.textContent,'Virtual Labs / Osmosis Lab');
+  assert.equal(sandbox.pending,pending);assert.equal(sandbox.loadTimer,123);
+  sandbox.current=null;label.textContent='Home';sandbox.refresh();assert.equal(label.textContent,'Explore');
+});
 
 test('reading readiness releases only the current authored document after its DOM handlers',()=>{
   const tasks=[],events=[];
@@ -47,7 +99,22 @@ test('same-URL document replacement invalidates readiness before the new DOM com
     logical:(value,base)=>new URL(value,base),localPath:value=>new URL(value).pathname.slice(1),render:()=>{assert.equal(old.ready,false,'Invalidate before mounting, while the previous WindowProxy/document still exists');return '<body>Reading</body>';}});
   vm.runInContext(source.slice(source.indexOf('  function loadFrame('),source.indexOf('  function navigate('))+';globalThis.load=loadFrame;',sandbox);
   assert.equal(sandbox.load(frame,old.url.href,{setAttribute(name,value){writes.push([name,value]);}}),true);
-  assert.equal(old.ready,false);assert.deepEqual(writes.map(item=>item[0]),['srcdoc','src']);
+  assert.equal(old.ready,false);assert.equal(old.superseded,true);assert.deepEqual(writes.map(item=>item[0]),['srcdoc','src']);
+});
+
+test('superseded children cannot commit or navigate, while active parsing documents can',()=>{
+  const writes=[],workspace={contentWindow:{}},context={page:'about.html',url:new URL('https://biology.entelloq.com/about.html'),ready:false};
+  const win={BioqContext:context},sandbox=vm.createContext({URL,workspace,contextFor:target=>target.BioqContext,
+    routeFor:url=>'#about/'+url.hash.slice(1),setOuter:(...args)=>writes.push(args),
+    logical(){assert.fail('A superseded callback must not resolve or navigate a destination');}});
+  vm.runInContext(source.slice(source.indexOf('  function ownsNavigation('),source.indexOf('  function render('))+
+    source.slice(source.indexOf('  function navigate('),source.indexOf('  function showRoute('))+
+    ';globalThis.api={commit,navigate};',sandbox);
+  const initial=new URL('https://biology.entelloq.com/about.html#/home');sandbox.api.commit(win,initial,'replace');
+  assert.equal(context.url,initial,'The active document may normalize its route before readiness');assert.equal(writes.length,1);
+  context.superseded=true;const stale=new URL('https://biology.entelloq.com/about.html#/late');sandbox.api.commit(win,stale);
+  assert.equal(context.url,initial,'Do not mutate the outgoing context');assert.equal(writes.length,1,'Do not overwrite the new outer route');
+  assert.equal(sandbox.api.navigate(win,'labs.html#learning-kinetics'),true,'Stale navigation is consumed rather than falling through to the native frame');
 });
 test('shell completion recovers a late current document while retaining invalid-document errors',()=>{
   const app=fs.readFileSync(path.join(__dirname,'../app.html'),'utf8');
@@ -67,6 +134,18 @@ test('shell completion recovers a late current document while retaining invalid-
     if(scenario==='replaced')sandbox.loadedSrc='./solve.html?embed=1';
     frame.onload();assert.equal(oops.classList.contains('on'),scenario!=='current',scenario+' completion handles recovery safely');
   }
+});
+
+test('retained reading frames lose route ownership on Home/immersive visits and regain it when selected',()=>{
+  const workspace={},app={page:'app.html',url:new URL('https://biology.entelloq.com/app.html#about'),frame:workspace};
+  const owner={BioqContext:app},frame={id:'viewFrame',isConnected:true,ownerDocument:{defaultView:owner}};
+  const context={page:'about.html',frame,ready:false},sandbox=vm.createContext({workspace,contextFor:win=>win.BioqContext});
+  vm.runInContext(source.slice(source.indexOf('  function ownsNavigation('),source.indexOf('  function commit('))+';globalThis.owns=ownsNavigation;',sandbox);
+  assert.equal(sandbox.owns(context),true,'The selected parsing document owns its initial route');
+  for(const hash of ['#home','#lab','#universe','#labs/learning-kinetics']){app.url.hash=hash;assert.equal(sandbox.owns(context),false,hash+' owns the outer route instead');}
+  app.url.hash='#about';assert.equal(sandbox.owns(context),true,'A retained section can be selected again');
+  app.superseded=true;assert.equal(sandbox.owns(context),false,'Children of a replaced workspace are stale too');
+  app.superseded=false;frame.isConnected=false;assert.equal(sandbox.owns(context),false,'Removed frames cannot navigate');
 });
 
 test('cancellation between arrival and continuation prevents specimen decoding',async()=>{
