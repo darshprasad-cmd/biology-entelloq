@@ -5,15 +5,53 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname,'../src/single-file/host.js'),'utf8');
 const helpers = source.slice(source.indexOf('  function waitFor('),source.indexOf('  async function inBatches('));
-function setup(unpack, delay = value => value) {
+function setup(unpack, delay = value => value, fetchImpl = () => {throw new Error('Unexpected network request');}) {
   let removed = 0;
-  const context = vm.createContext({window:{DOMException},DOMException,unpack,clearTimeout,
+  const context = vm.createContext({window:{DOMException},DOMException,AbortController,unpack,clearTimeout,fetch:fetchImpl,
     setTimeout:(callback,ms)=>setTimeout(callback,delay(ms)),
     document:{getElementById:()=>({textContent:'encoded-model',remove:()=>removed++})}});
   vm.runInContext(helpers + ';globalThis.api={waitFor,assetBytes};',context);
   return {api:context.api,removed:()=>removed};
 }
 const tick = () => new Promise(resolve=>setImmediate(resolve));
+
+test('hosted resources are lazy, share successful bytes and retry failed downloads',async()=>{
+  let requests=0;
+  const {api}=setup(()=>assert.fail('Hosted data must not decode an embedded payload'),v=>v,async()=>{
+    requests++;
+    return {ok:requests>1,arrayBuffer:async()=>new Uint8Array([1,2,3]).buffer};
+  });
+  const asset={external:true,url:'https://example.test/assets/model.glb'};
+  assert.equal(requests,0);
+  await assert.rejects(api.assetBytes(asset),/could not download/);
+  await tick();
+  const [first,second]=await Promise.all([api.assetBytes(asset),api.assetBytes(asset)]);
+  assert.equal(first,second);assert.deepEqual(Array.from(first),[1,2,3]);assert.equal(requests,2);
+  assert.equal(await api.assetBytes(asset),first);assert.equal(requests,2);
+});
+
+test('cancelling one hosted-resource consumer preserves a concurrent download',async()=>{
+  let complete,requests=0;
+  const {api}=setup(()=>assert.fail('Unexpected decode'),v=>v,()=>{requests++;return new Promise(resolve=>{complete=resolve;});});
+  const asset={external:true,url:'https://example.test/assets/model.glb'},controller=new AbortController();
+  const cancelled=api.assetBytes(asset,controller.signal),surviving=api.assetBytes(asset);
+  controller.abort();await assert.rejects(cancelled,error=>error.name==='AbortError');
+  complete({ok:true,arrayBuffer:async()=>new Uint8Array([7]).buffer});
+  assert.deepEqual(Array.from(await surviving),[7]);assert.equal(requests,1);
+});
+
+test('a stalled shared download expires and a later visit retries',async()=>{
+  let requests=0,firstSignal;
+  const {api}=setup(()=>assert.fail('Unexpected decode'),()=>10,(_,options)=>{
+    requests++;
+    if(requests===1){firstSignal=options.signal;return new Promise(()=>{});}
+    return Promise.resolve({ok:true,arrayBuffer:async()=>new Uint8Array([9]).buffer});
+  });
+  const asset={external:true,url:'https://example.test/assets/model.glb'};
+  await assert.rejects(api.assetBytes(asset),/timed out/);
+  assert.equal(firstSignal.aborted,true);await tick();
+  assert.deepEqual(Array.from(await api.assetBytes(asset)),[9]);assert.equal(requests,2);
+});
 
 test('cosmetic shell refresh preserves a pending route and its recovery deadline',()=>{
   const app=fs.readFileSync(path.join(__dirname,'../app.html'),'utf8');

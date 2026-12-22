@@ -5,6 +5,7 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const root = path.resolve(__dirname, '..');
 const modules = ['kit.js', 'core.js', 'data.js', 'stage_cosmic.js', 'stage_body.js', 'stage_cell.js', 'stage_molecular.js', 'ui.js'];
 const digest = text => crypto.createHash('sha256').update(text).digest('hex');
+const restoreRetiredSwitcher = require('./helpers/retired-product.cjs');
 
 test('Universe modified slots match source; original import map, launcher and other modules retain fingerprint', () => {
   const original = fs.readFileSync(path.join(root, 'universe.html'), 'utf8');
@@ -16,7 +17,7 @@ test('Universe modified slots match source; original import map, launcher and ot
     masked = masked.replace(re, '$1APPROVED UNIVERSE SOURCE SLOT\n');
     new vm.Script(matches[0][2], { filename: name });
   }
-  assert.equal(digest(masked.replaceAll('\r\n', '\n')), fs.readFileSync(path.join(root, 'tests/fixtures/universe-shell.sha256'), 'utf8').trim());
+  assert.equal(digest(restoreRetiredSwitcher(masked.replaceAll('\r\n', '\n'))), fs.readFileSync(path.join(root, 'tests/fixtures/universe-shell.sha256'), 'utf8').trim());
   assert.match(original, /"three"\s*:\s*"data:text\/javascript;base64,/);
   const before = digest(original);
   execFileSync(process.env.BIOLOGY_PYTHON || 'python', ['scripts/build-universe.py', '--check'], { cwd: root, windowsHide: true });

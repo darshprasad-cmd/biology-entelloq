@@ -1,5 +1,5 @@
-/* The only physical document. Authored section scopes share its embedded files,
- * origin and storage; no server, service worker or extracted files are needed. */
+/* Authored section scopes share one host, origin and storage. The portable
+ * build embeds files; the hosted build fetches content-addressed assets on use. */
 (async function () {
   'use strict';
   const workspace = document.getElementById('bioq-workspace');
@@ -32,6 +32,11 @@
     asset.available.catch(() => {}); // A truncated unused model is not an unhandled rejection.
     assets.set(path, asset);
   }
+  for (const [path, entry] of Object.entries(manifest.assets)) if (entry.external) {
+    const url = new URL(entry.external, base);
+    if (url.origin !== base.origin) throw new Error('The workspace asset location is invalid.');
+    assets.set(path, {type:entry.type, url:url.href, external:true});
+  }
   function waitFor(promise, signal, win = window) {
     if (signal?.aborted) return Promise.reject(new win.DOMException('Request aborted', 'AbortError'));
     return new Promise((resolve, reject) => {
@@ -44,6 +49,28 @@
   }
   async function assetBytes(asset, signal, win = window) {
     if (asset.bytes) return asset.bytes;
+    if (asset.external) {
+      if (signal?.aborted) throw new win.DOMException('Request aborted', 'AbortError');
+      if (!asset.downloading) {
+        const controller = new AbortController();
+        let timeout;
+        const transfer = fetch(asset.url, {signal:controller.signal}).then(response => {
+          if (!response.ok) throw new Error('The learning resource could not download. Please try again.');
+          return response.arrayBuffer();
+        });
+        const deadline = new Promise((_, reject) => {timeout = setTimeout(() => {
+          controller.abort();
+          reject(new Error('The learning resource download timed out. Please try again.'));
+        }, 90000);});
+        const download = Promise.race([transfer, deadline]).then(bytes => (asset.bytes = new Uint8Array(bytes)))
+          .finally(() => clearTimeout(timeout));
+        asset.downloading = download;
+        // A failed request may be retried. One cancelled view must not cancel
+        // a shared download still needed by another view.
+        download.catch(() => {if (asset.downloading === download) asset.downloading = null;});
+      }
+      return waitFor(asset.downloading, signal, win);
+    }
     await waitFor(asset.available, signal, win);
     // An abort can win between the arrival promise settling and this
     // continuation. Do not start a model decode for an already-cancelled visit.
@@ -135,6 +162,7 @@
   function render(name, route) {
     let html = pages.get(name);
     if (!html) throw new Error('The embedded section is missing: ' + name);
+    if (manifest.delivery === 'web') html = html.replace('data-bioq-offline-download hidden', 'data-bioq-offline-download download href="' + new URL('downloads/biology-entelloq-offline.html', base).href + '"');
     // Replace complete local asset literals in HTML, inline CSS and JavaScript.
     // GLB URLs remain relative for the existing validating fetch boundary.
     for (const [path, asset] of assets) {
@@ -294,7 +322,7 @@
   };
   try {
     if (!window.DecompressionStream) throw new Error('Please open this file in a current version of Chrome, Edge, Firefox or Safari.');
-    await inBatches(Object.entries(manifest.assets).filter(([,entry]) => !entry.deferred), 8, async ([path, entry]) => {
+    await inBatches(Object.entries(manifest.assets).filter(([,entry]) => !entry.deferred && !entry.external), 8, async ([path, entry]) => {
       const bytes = await unpack(entry.data);
       assets.set(path, {bytes,type:entry.type,url:URL.createObjectURL(new Blob([bytes], {type:entry.type}))});
     });

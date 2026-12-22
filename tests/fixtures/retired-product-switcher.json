@@ -1,0 +1,19 @@
+{
+  "note": "Historical pre-removal lines used only to prove that the December 22 removal leaves every other protected switcher byte unchanged. Never packaged.",
+  "entries": [
+    {
+      "line": "    quant:'data:image/jpeg;base64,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',\n",
+      "anchor": "    physics:'data:image"
+    },
+    {
+      "line": "    { id:'quant',   n:'Quant Entelloq',    d:'Markets, trading and quantitative finance', u:'https://quant.entelloq.com', c:'#2DD4BF' },\n",
+      "anchor": "    { id:'physics',"
+    }
+  ],
+  "copyChanges": [
+    {
+      "original": "Designer and engineer of Quant, Physics and Biology Entelloq",
+      "current": "Designer and engineer of Physics and Biology Entelloq"
+    }
+  ]
+}

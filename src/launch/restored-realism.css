@@ -19,3 +19,17 @@
 @media(prefers-reduced-motion:reduce){.bio-hero-image,.bio-life-note,.bio-life-dot,.bio-motes i{animation:none!important}.bio-teaser>img,.pe-world-visual img{transition:none!important}}
 /* This stylesheet is loaded only by the public launch, not the app shell. */
 @media(max-width:760px){#eqx-fab{width:44px;height:44px;padding:0;gap:0;justify-content:center;font-size:0}}
+
+/* Editorial coverage follows the existing launch typography and green palette. */
+.pe-press{padding:70px max(25px,7vw);background:#07100b;border-block:1px solid #b7d5b51c}
+.pe-press h2{max-width:700px;font-size:clamp(28px,4vw,44px);line-height:1.15;margin:14px 0 30px;letter-spacing:-1px}
+.pe-press-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.pe-press article{padding:26px;border:1px solid #b7d5b52e;border-radius:16px;background:#0d1a11}
+.pe-press-source{font-size:10px!important;letter-spacing:1.1px;color:#bad2ae!important}
+.pe-press h3{font-size:22px;line-height:1.35;margin:16px 0}
+.pe-press article>p{font-size:14px;line-height:1.7;color:#b7c4b2}
+.pe-press a{display:block;min-height:44px;box-sizing:border-box;width:fit-content;max-width:100%;padding:12px 0;line-height:1.5;font-size:13px;color:#e0edda;text-underline-offset:5px}
+.pe-press a:focus-visible{outline:2px solid #b9e2a6;outline-offset:5px}
+.pe-print-link{font-size:12px!important;color:#a9c49c!important}
+[data-bioq-offline-download][hidden]{display:none!important}
+@media(max-width:640px){.pe-press{padding:50px 25px}.pe-press-grid{grid-template-columns:1fr}.pe-press article{padding:22px}.pe-press h3{font-size:20px}}

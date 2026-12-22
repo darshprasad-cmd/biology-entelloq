@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import base64
 import gzip
+import hashlib
 import html
 import io
 import json
@@ -382,19 +383,32 @@ def build_manifest(root: Path = ROOT) -> dict:
     return Package(root).manifest()
 
 
-def render_output(root: Path = ROOT) -> str:
+def render_output(root: Path = ROOT, web_assets: dict[str, bytes] | None = None) -> str:
     root = Path(root)
     shell = (root / "src/single-file/shell.html").read_text(encoding="utf-8")
     host = (root / "src/single-file/host.js").read_text(encoding="utf-8")
     cbse_style = "\n".join((root / "src/cbse" / name).read_text(encoding="utf-8") for name in ("entry.css", "practicals-ui.css", "potato-osmosis-ui.css", "microscopy-ui.css", "pollen-ui.css", "chromatography-ui.css"))
     cbse_entry = (root / "assets/entelloq-science.js").read_text(encoding="utf-8") + '\n' + "\n".join((root / "src/cbse" / name).read_text(encoding="utf-8") for name in ("curriculum.js", "practicals-data.js", "microscopy-model.js", "microscopy-ui.js", "pollen-model.js", "pollen-ui.js", "chromatography-model.js", "chromatography-ui.js", "potato-osmosis-model.js", "potato-osmosis-ui.js", "practicals-ui.js", "entry.js"))
     manifest = build_manifest(root)
+    # The hosted build reuses exactly the same documents and runtime. Assets
+    # receive content-addressed URLs and are fetched only by a view that uses
+    # them. The default output remains an independently portable HTML file.
+    if web_assets is not None:
+        manifest = {**manifest, "delivery": "web", "assets": dict(manifest["assets"])}
+        for name, entry in manifest["assets"].items():
+            raw = gzip.decompress(base64.b64decode(entry["data"]))
+            suffix = PurePosixPath(name).suffix or ".bin"
+            destination = "assets/web/" + hashlib.sha256(raw).hexdigest()[:24] + suffix
+            web_assets[destination] = raw
+            manifest["assets"][name] = {"type": entry["type"], "external": destination}
     # Keep prepared scans and the optional protein renderer after the running
     # workspace, so lessons do not wait for engines or specimens they do not
     # use. Each payload remains byte-identical inside this same portable HTML.
     deferred = []
     manifest = {**manifest, "assets": dict(manifest["assets"])}
     for name, entry in sorted(manifest["assets"].items(), key=lambda item: (item[0] != "assets/specimens/frog.glb", item[0])):
+        if "external" in entry:
+            continue
         if not name.endswith(".glb") and name != "assets/protein/vendor/molstar.js" and not name.startswith("assets/learning-tools/"):
             continue
         element_id = "bioq-deferred-asset-" + str(len(deferred))
@@ -415,18 +429,24 @@ def redirect_page() -> str:
         'const routes=' + json.dumps(routes, separators=(",", ":")) + ';const name=location.pathname.split("/").pop();const route=routes[name];const sub=location.hash.slice(1);let hash=route===undefined?"":route;if(name==="app.html")hash=sub||"home";else if(route&&sub)hash+="/"+sub;location.replace("/"+location.search+(hash?"#"+hash:""));</script>\n'
 
 
-def build(output: Path, check: bool = False, root: Path = ROOT) -> dict[str, bytes]:
+def build(output: Path, check: bool = False, root: Path = ROOT, web: bool = False) -> dict[str, bytes]:
     output, root = Path(output), Path(root)
-    files = {"index.html": render_output(root).encode("utf-8"),
+    external = {} if web else None
+    files = {"index.html": render_output(root, external).encode("utf-8"),
              "404.html": redirect_page().encode("utf-8"),
              "CNAME": (root / "CNAME").read_text(encoding="utf-8").encode("utf-8"), ".nojekyll": b""}
+    if web:
+        files.update(external)
+        # Social crawlers read the outer document and need a stable public URL.
+        files["bioq-og.jpg"] = (root / "bioq-og.jpg").read_bytes()
+        files["downloads/biology-entelloq-offline.html"] = render_output(root).encode("utf-8")
     for name, data in files.items():
         destination = output / name
         if check:
             if not destination.is_file() or destination.read_bytes() != data:
                 raise ValueError(f"Single-file output is missing or stale: {destination}")
         else:
-            output.mkdir(parents=True, exist_ok=True)
+            destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(data)
     return files
 
@@ -435,12 +455,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "dist", help="Output directory (default: dist)")
     parser.add_argument("--check", action="store_true", help="Verify an existing output without writing")
+    parser.add_argument("--web", action="store_true", help="Publish lazy hosted assets plus a separate complete offline download")
     args = parser.parse_args()
     try:
-        files = build(args.output, args.check)
+        files = build(args.output, args.check, web=args.web)
     except (OSError, ValueError) as error:
         parser.exit(1, str(error) + "\n")
-    print(f"{'Verified' if args.check else 'Built'} single-file Biology: {args.output / 'index.html'} ({len(files['index.html']):,} bytes)")
+    print(f"{'Verified' if args.check else 'Built'} {'web' if args.web else 'single-file'} Biology: {args.output / 'index.html'} ({len(files['index.html']):,} bytes)")
 
 
 if __name__ == "__main__":
