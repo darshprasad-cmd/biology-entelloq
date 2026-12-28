@@ -1,4 +1,4 @@
-"""Add the independent microscope only to the validated hosted application."""
+"""Add the independent microscope and Human studies to the hosted application."""
 import argparse
 import json
 import re
@@ -7,6 +7,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENT = b'<!doctype html>\n<html lang="en">'
 HOSTED = b'<!doctype html>\n<html lang="en" data-cell-stack>'
+PAGE_LOOKUP = (b'    let html = pages.get(name);\n'
+               b"    if (!html) throw new Error('The embedded section is missing: ' + name);\n")
+STUDIES = {"index.html", "entry.js", "plates.js", "flow.js", "cases.js", "plates.css", "table.html"}
+STUDIES |= {"art/" + key + ".png" for key in ("cage", "cavity", "heart", "brain", "kidney", "abdomen")}
+STUDIES |= {"atlas/" + key + ".bin" for key in ("heads", "reference", "bones", "limbs", "axial", "torso", "frog", "cockroach")}
 
 
 def files(folder):
@@ -34,13 +39,20 @@ def stage(base, output, check=False, root=ROOT):
                          "downloads/biology-entelloq-offline.html"}
     if files(base) != original:
         raise ValueError("Unexpected or missing files in the original web build")
-    expected = original | {"microscopy.html"}
+    source = root / "src/human"
+    if files(source) != STUDIES | {"host-hook.js"} or index.count(PAGE_LOOKUP) != 1:
+        raise ValueError("Unexpected Human lab asset set or host integration point")
+    hook = (source / "host-hook.js").read_text(encoding="utf-8").encode("utf-8")
+    expected = original | {"microscopy.html"} | {"dissection/" + name for name in STUDIES}
     existing = files(output)
     if existing - expected or (check and existing != expected):
         raise ValueError("Unexpected or missing files in the staged web build")
     for name in sorted(expected):
         if name == "index.html":
             data = HOSTED + index[len(DOCUMENT):]
+            data = data.replace(PAGE_LOOKUP, PAGE_LOOKUP + hook + b"\n", 1)
+        elif name.startswith("dissection/"):
+            data = (source / name.split("/", 1)[1]).read_bytes()
         elif name == "microscopy.html":
             data = (root / name).read_bytes()
         else:

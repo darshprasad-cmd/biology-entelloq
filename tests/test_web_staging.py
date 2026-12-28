@@ -36,7 +36,7 @@ class WebStaging(unittest.TestCase):
             asset = "assets/web/" + "a" * 24 + ".png"
             manifest = {"delivery": "web", "assets": {"a": {"external": asset}}}
             index = (b'<!doctype html>\n<html lang="en"><script id="bioq-manifest" type="application/json">'
-                     + json.dumps(manifest).encode() + b"</script></html>")
+                     + json.dumps(manifest).encode() + b"</script>" + WEB.PAGE_LOOKUP + b"</html>")
             download = "downloads/biology-entelloq-offline.html"
             files = {"index.html": index, "404.html": b"redirect", "CNAME": b"example.org",
                      ".nojekyll": b"", "bioq-og.jpg": b"cover", download: b"portable", asset: b"image"}
@@ -44,12 +44,19 @@ class WebStaging(unittest.TestCase):
                 (base / name).parent.mkdir(parents=True, exist_ok=True)
                 (base / name).write_bytes(data)
             (root / "microscopy.html").write_bytes(b"stack")
+            source = root / "src/human"
+            for name in WEB.STUDIES | {"host-hook.js"}:
+                (source / name).parent.mkdir(parents=True, exist_ok=True)
+                (source / name).write_bytes(name.encode())
             WEB.stage(base, out, root=root)
-            self.assertEqual(WEB.files(out), set(files) | {"microscopy.html"})
-            self.assertEqual((out / "index.html").read_bytes(), index.replace(b'lang="en"', b'lang="en" data-cell-stack'))
+            self.assertEqual(WEB.files(out), set(files) | {"microscopy.html"} |
+                             {"dissection/" + name for name in WEB.STUDIES})
+            self.assertEqual((out / "index.html").read_bytes(), index.replace(b'lang="en"', b'lang="en" data-cell-stack')
+                             .replace(WEB.PAGE_LOOKUP, WEB.PAGE_LOOKUP + b"host-hook.js\n"))
             self.assertEqual((out / download).read_bytes(), b"portable")
             WEB.stage(base, out, check=True, root=root)
-            for name in ("index.html", "microscopy.html", download, asset):
+            for name in ("index.html", "microscopy.html", "dissection/table.html",
+                         "dissection/art/brain.png", "dissection/atlas/torso.bin", download, asset):
                 with self.subTest(name=name):
                     target = out / name
                     original = target.read_bytes()
