@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Human Dissection · Biology Entelloq</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131d">
+<meta name="referrer" content="same-origin">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="plates.css">
+</head>
+<body>
+<main id="desk" aria-label="Biology Entelloq human dissection lab">
+<header id="top">
+<button id="home" title="Return to the specimen picker"><i data-g="cube"></i><strong>Biology Entelloq</strong></button>
+<button id="jump" aria-haspopup="dialog" title="Choose a human study"><span>Human Dissection</span><em>/</em><b id="crumb">Thorax</b><i data-g="down"></i></button>
+<div id="actions">
+<button id="model" title="Switch between the illustration and a rotatable 3D model"><i data-g="orbit"></i><span>3D model</span></button>
+<button id="operate" title="Open the 3D dissection table"><i data-g="blade"></i>Dissect</button>
+</div>
+</header>
+<div id="stageArea">
+<div id="field">
+<div id="sheet">
+<svg id="plate" viewBox="0 0 1672 941" role="img" aria-labelledby="description">
+<title id="description"></title>
+<defs><clipPath id="frame"><path id="aperture"/></clipPath></defs>
+<image id="art" width="1672" height="941" clip-path="url(#frame)" preserveAspectRatio="xMidYMid meet"/>
+<g id="outlines"></g>
+<g id="streams"></g>
+<path id="tether" stroke="#6cfcd0" stroke-width="4" fill="none" stroke-linecap="round"/>
+<circle id="grip" r="18" stroke="#70ffdc" fill="#51fad933" stroke-width="4" visibility="hidden"/>
+</svg>
+</div>
+<div id="orbit"></div>
+</div>
+<section id="lesson" aria-live="polite"><div class="counter"><label><span id="count"></span><i data-g="down"></i><select id="steps" aria-label="Choose a step"></select></label><span id="mode"></span></div>
+<h1 id="title"></h1><p id="instruction"></p>
+<button id="advance" hidden></button></section>
+<div id="tools" class="glass" role="group" aria-label="Study tools">
+<button id="move" aria-label="Pan illustration" title="Pan illustration"><i data-g="hand"></i></button>
+<button id="choose" aria-label="Select or lift a structure" title="Select or lift a structure"><i data-g="pinch"></i></button>
+<button id="plus" aria-label="Zoom in" title="Zoom in"><i data-g="plus"></i></button>
+<button id="minus" aria-label="Zoom out" title="Zoom out"><i data-g="minus"></i></button>
+<button id="locate" aria-label="Locate target" title="Locate target"><i data-g="locate"></i></button>
+<button id="blood" aria-label="Blood flow" title="Blood flow"><i data-g="blood"></i></button>
+</div>
+<div role="status" id="message" hidden></div>
+<nav class="glass" id="dock" aria-label="Dissection controls">
+<button id="undo"><i data-g="undo"></i>Undo</button>
+<button id="layers" aria-haspopup="dialog"><i data-g="stack"></i>Layers</button>
+<button id="reset"><i data-g="reset"></i>Reset view</button>
+</nav>
+<button id="notes" aria-haspopup="dialog" title="About these models and controls" aria-label="About these models and controls"><i data-g="info"></i></button>
+</div>
+</main>
+<section id="table" aria-label="3D dissection table" hidden>
+<div class="return"><button id="back"><i data-g="back"></i>Illustrations</button><span>3D dissection table</span><button id="all">All models<i data-g="stack"></i></button></div>
+</section>
+<dialog id="library" aria-labelledby="libTitle"><div class="row"><h2 id="libTitle">Human dissection</h2><button class="close" aria-label="Close study list"><i data-g="x"></i></button></div>
+<div id="cards"></div>
+<button id="catalog"><i data-g="cube"></i><div>All 24 dissection models<small>Regions, organs, bones and brain</small></div><i data-g="right"></i></button>
+</dialog>
+<dialog id="about" aria-labelledby="aboutTitle">
+<div class="row"><h2 id="aboutTitle">About the lab</h2><button class="close" aria-label="Close model notes"><i data-g="x"></i></button></div>
+<div class="copy">
+<p><b>Illustrations</b> · Tap the indicated structure or drag in the suggested direction. The six supplied illustrations show selected views and gesture cues. The cues and instruments pictured on a plate are part of the artwork. Use Locate for a live outline.</p>
+<p><b>3D model</b> · Rotate a related preparation and zoom in. The models and illustrated cutaways show different layers. Kidney shows the exterior and adrenal gland in 3D. Brain hides a hemisphere. The heart uses an intact outer wall.</p>
+<p><b>Dissect</b> · Use the guided instrument sequence on the table. Camera controls are optional there. The console includes a blood setting and the swab clears surface fluid.</p>
+<p><b>Blood flow</b> · On vessel views the droplet traces flow inside selected vessels. The animation uses relative speed, an illustrative pulse and enlarged tracers. Surface fluid on the 3D table uses separate, simplified physics. Neither predicts blood loss or physiological measurements.</p>
+<p><b>Keyboard</b> · Enter on the illustration follows the guided action. Use + and − for zoom, arrows to pan or rotate, L for layers, R to recenter and Ctrl Z to undo. Escape closes a panel.</p>
+<p>Educational illustrations and simplified models. Positions, colours, scale and fluid behaviour are approximate. These materials have not undergone clinical review.</p>
+<p>Adapted <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">BodyParts3D</a> meshes © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changes include grouping, selection, positioning and shading.</p>
+<p>Study references from OpenStax Anatomy and Physiology 2e — <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/7-4-the-thoracic-cage" target="_blank" rel="noopener">Thoracic cage</a>, <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy" target="_blank" rel="noopener">Heart</a>, <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/25-3-gross-anatomy-of-the-kidney" target="_blank" rel="noopener">Kidney</a>, <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system" target="_blank" rel="noopener">Brain</a> and <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/23-6-accessory-organs-in-digestion-the-liver-pancreas-and-gallbladder" target="_blank" rel="noopener">Digestive organs</a>.</p>
+</div>
+</dialog>
+<script src="cases.js"></script>
+<script src="flow.js"></script>
+<script src="plates.js"></script>
+</body>
+</html>
