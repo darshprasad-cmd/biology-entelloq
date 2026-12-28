@@ -16,6 +16,9 @@ assert.equal(manifest.delivery,'web');assert.ok(html.length<offline.length*.25,'
 assert.ok(offline.equals(fs.readFileSync(path.join(root,'dist/index.html'))),'The hosted offline download is byte-identical to the standalone build');
 for(const value of Object.values(manifest.pages))assert.doesNotMatch(zlib.gunzipSync(Buffer.from(value,'base64')).toString(),/\bQuant\b|quant\.entelloq\.com|QuantEntelloq|\bquant\s*:/i,'No retired product references or logo payload in shipped documents');
 assert.ok(offline.includes(Buffer.from('bioq-deferred-asset-')),'Offline download retains embedded assets');
+assert.ok(html.includes('<html lang="en" data-cell-stack>'));
+assert.ok(!offline.includes('<html lang="en" data-cell-stack>'),'Portable application does not depend on a sibling viewer');
+assert.ok(fs.readFileSync(path.join(folder,'microscopy.html')).equals(fs.readFileSync(path.join(root,'microscopy.html'))));
 const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm','.glb':'model/gltf-binary','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
 const cache=new Map();let server,browser;
 async function child(parent,selector){const handle=await parent.locator(selector).elementHandle({timeout:60000});const frame=await handle.contentFrame();assert(frame,'Mounted '+selector);return frame;}
@@ -33,6 +36,7 @@ async function context(base,width){const c=await browser.newContext({viewport:{w
   try{
    await page.goto(base,{waitUntil:'domcontentloaded',timeout:120000});await skip(page);const landing=await child(page,'#bioq-workspace');await landing.locator('#bio-title').waitFor();
    assert.equal(requests.filter(u=>heavy.has(u)).length,0,'Landing must not download specimens or optional engines');
+   assert.ok(!requests.includes(base+'microscopy.html'),'Landing does not fetch the optical stack');
    const navigation=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {encoded:n.encodedBodySize,decoded:n.decodedBodySize,domContentLoadedMs:n.domContentLoadedEventEnd};});
    await landing.locator('#pe-press').scrollIntoViewIfNeeded();assert.equal(await landing.locator('#pe-press article').count(),2);assert.equal(await landing.locator('#pe-press a[href*="theceo.in"]').count(),1);assert.equal(await landing.locator('#pe-press a[href*="southasianherald.com"]').count(),1);assert.equal(await landing.locator('#pe-press .pe-print-link').count(),1);
    assert.equal(await landing.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await page.screenshot({path:path.join(out,'press-'+width+'.png')});
@@ -41,6 +45,30 @@ async function context(base,width){const c=await browser.newContext({viewport:{w
    report.runs.push({width,landingNoHeavyDownloads:true,press:true,offlineDownload:true,chromatography:true,navigation,localHttpErrors:bad});assert.deepEqual(bad,[]);assert.equal(await page.evaluate(()=>window.__cameraCalls),0);
   }finally{await c.close();}
  }
+ const scope=await context(base,390);
+ try{
+  const lesson=base+'?excellence=1#learn/topic/cell-structure/visual';
+  const page=await scope.newPage();
+  let loads=0;
+  scope.on('request',request=>{if(request.url()===base+'microscopy.html')loads++;});
+  scope.on('weberror',event=>report.errors.push(event.error().message));
+  await page.goto(lesson,{waitUntil:'domcontentloaded'});
+  const cells=p=>p.frameLocator('#bioq-workspace').frameLocator('#viewFrame').locator('.cx-observe');
+  await cells(page).waitFor({state:'visible'});
+  assert.equal(loads,0,'Opening the cell model keeps the separate viewer lazy');
+  const [viewer]=await Promise.all([scope.waitForEvent('page'),cells(page).click()]);
+  await viewer.locator('#sections:enabled').click();
+  await viewer.locator('#xz').waitFor({state:'visible'});
+  assert.equal(viewer.url(),base+'microscopy.html');
+  assert.equal(loads,1);
+  assert.equal(await viewer.locator('#v0').textContent(),'4,605');
+  assert.equal(await viewer.locator('#v1').textContent(),'3,557');
+  await viewer.locator('#model').click();
+  await viewer.waitForURL(lesson);
+  await cells(viewer).waitFor({state:'visible'});
+  assert.equal(loads,1);
+  report.cellStack={lazy:true,sideViews:true,returnToLesson:true};
+ }finally{await scope.close();}
  const toolsContext=await context(base,1440),toolsPage=await toolsContext.newPage(),toolErrors=[];toolsPage.setDefaultTimeout(60000);toolsPage.on('pageerror',e=>report.errors.push(e.message));toolsPage.on('response',r=>{if(r.url().startsWith(base)&&r.status()>=400)toolErrors.push({url:r.url(),status:r.status()});});
  try{
   await toolsPage.goto(base+'#labs',{waitUntil:'domcontentloaded'});await skip(toolsPage);let shell=await child(toolsPage,'#bioq-workspace');await shell.locator('#viewFrame.on').waitFor();let frame=await child(shell,'#viewFrame');await frame.locator('#lab-search').fill('photosynthesis');await frame.locator('[data-lab-id="photosynthesis-rate"]').click();await frame.locator('#lab-hypothesis').waitFor();

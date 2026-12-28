@@ -60,8 +60,8 @@ def render(page):
     styles = source('shared.css')
     scripts = source('context.js')
     if page == 'learn':
-        styles += source('learn.css') + source('depth-study.css')
-        scripts += source('topics.js') + source('learning-cards.js') + source('depth-foundations.js') + source('depth-processes.js') + extensions() + source('depth-study.js') + source('visuals.js') + source('learn.js')
+        styles += source('learn.css') + source('depth-study.css') + source('cell-explorer.css')
+        scripts += source('topics.js') + source('learning-cards.js') + source('depth-foundations.js') + source('depth-processes.js') + extensions() + source('depth-study.js') + source('visuals.js') + source('cell-explorer.js') + source('learn.js')
         if '<!-- BIO-LIBRARY:learn-main:START -->' in text:
             text = slot(text, 'learn-main', source('learn-main.html'), '<main id="page">')
         # Mount immediately inside main, before the existing Learn experiences.

@@ -223,16 +223,21 @@
     publish(topic, mode.id);
     const labs = (topic.labs || []).map(lab => typeof lab === 'string' ? {id:lab, title:lab.replace(/-/g, ' ')} : lab);
     root.innerHTML = `<nav class="bl-breadcrumb" aria-label="Breadcrumb"><a href="#library">Learn</a><span aria-hidden="true">/</span><a href="#category/${esc(topic.category)}">${esc(categoryTitle(topic.category))}</a>${parent ? `<span aria-hidden="true">/</span><a href="${url(parent, mode.id)}">${esc(parent.title)}</a>` : ''}<span aria-hidden="true">/</span><span aria-current="page">${esc(topic.title)}</span></nav>
-      <header class="bl-topichead"><p class="eyebrow">${esc(categoryTitle(topic.category))}</p><h1 id="bl-topic-title" tabindex="-1">${esc(topic.title)}</h1><p class="lead">${esc(topic.summary)}</p><div class="bl-topicmeta"><span>${esc(difficultyTitle(topic))}</span><span>${entry.modes.length} of 6 perspectives explored</span><details class="bl-curriculum-detail"><summary>Curriculum learning levels</summary><p>${esc((topic.curriculumTags || []).join(' · '))}</p><p>Learning-level tags, not complete or official exam-board syllabus coverage.</p></details></div></header>
+      <header class="bl-topichead"><p class="eyebrow">${esc(categoryTitle(topic.category))}</p><h1 id="bl-topic-title" tabindex="-1">${esc(topic.title)}</h1><button class="bl-guide-toggle" type="button" aria-expanded="false">Guide</button><p class="lead">${esc(topic.summary)}</p><div class="bl-topicmeta"><span>${esc(difficultyTitle(topic))}</span><span>${entry.modes.length} of 6 perspectives explored</span><details class="bl-curriculum-detail"><summary>Curriculum learning levels</summary><p>${esc((topic.curriculumTags || []).join(' · '))}</p><p>Learning-level tags, not complete or official exam-board syllabus coverage.</p></details></div></header>
       ${siblings.length ? `<nav class="bl-subnav" aria-label="Concepts inside ${esc(parent ? parent.title : topic.title)}">${parent ? `<a href="${url(parent, mode.id)}">Overview</a>` : ''}${siblings.map(t => `<a href="${url(t, mode.id)}" ${t.id === topic.id ? 'aria-current="page"' : ''}>${esc(t.title)}</a>`).join('')}</nav>` : ''}
       <nav class="bl-lesson-nav" aria-label="Jump to a lesson section"><span class="bl-label">In this concept</span><button type="button" data-lesson-section="bl-visual">01 <span>Explore the model</span></button>${window.BioDepth?.unitFor(topic.id) ? '<button type="button" data-lesson-section="bd-title">02 <span>Mechanism & evidence</span></button>' : ''}<button type="button" data-lesson-section="bl-check-title">03 <span>Check understanding</span></button><button type="button" data-lesson-section="bl-terms-title">04 <span>Key terms</span></button></nav>
-      <div class="bl-modes" role="tablist" aria-label="Explanation mode">${modes.map(m => `<button type="button" class="bl-mode" id="bl-mode-${m.id}" role="tab" aria-selected="${m.id === mode.id}" aria-controls="bl-explanation" tabindex="${m.id === mode.id ? '0' : '-1'}" data-mode="${m.id}" style="--mode-color:${m.color}"><span aria-hidden="true">${m.glyph}</span>${m.name}</button>`).join('')}</div>
+      <div class="bl-mode-row"><div class="bl-modes" role="tablist" aria-label="Explanation mode">${modes.map(m => `<button type="button" class="bl-mode" id="bl-mode-${m.id}" role="tab" aria-selected="${m.id === mode.id}" aria-controls="bl-explanation" tabindex="${m.id === mode.id ? '0' : '-1'}" data-mode="${m.id}" style="--mode-color:${m.color}"><span aria-hidden="true">${m.glyph}</span>${m.name}</button>`).join('')}</div>
+      <button class="bl-mode-page" type="button" aria-label="More explanation modes"></button></div>
       <div class="bl-study"><div class="bl-stage" id="bl-visual"></div><section class="bl-explanation" id="bl-explanation" role="tabpanel" aria-labelledby="bl-mode-${mode.id}" tabindex="0"><p class="bl-modequestion">${mode.question}</p><h2>${mode.title}</h2><div class="bl-prose">${prose(topic.explanations?.[mode.id])}</div>${practiceLinks(topic,mode.id)}<div class="bl-understand"><button type="button" id="bl-next-mode">${mode.id === 'realWorld' ? 'Return to the simple idea ↩' : 'Try ' + modes[(modes.indexOf(mode) + 1) % modes.length].name + ' →'}</button><span>${savedText()}</span></div><div class="bl-ai" aria-label="Ask the learning guide"><button type="button" data-ask="Explain this simpler.">Explain it simpler</button><button type="button" data-ask="What comes before this, and why?">What comes before?</button><button type="button" data-ask="Take me one level deeper.">Go deeper ↗</button></div><p class="bl-ai-status" role="status" hidden></p></section></div>
       <div class="bl-discoveries">${curiosity(topic)}${workedExample(topic)}</div>
       ${window.BioDepth?.markup(topic) || ''}
       <div class="bl-bottom"><section class="bl-quiz" aria-labelledby="bl-check-title"><p class="bl-label">One quick check</p><h2 id="bl-check-title">Pause. Predict. Explain.</h2>${(topic.quickCheck || []).map((check, i) => `<fieldset data-question="${i}"><legend>${esc(check.question)}</legend><div class="bl-options">${check.options.map((option, n) => `<button type="button" class="bl-option" data-answer="${n}" data-check="${i}"><span aria-hidden="true">${String.fromCharCode(65 + n)}</span>${esc(option)}</button>`).join('')}</div><div class="bl-feedback" data-feedback="${i}" hidden></div></fieldset>`).join('')}</section><aside class="bl-connections" aria-label="Explore this topic further"><h3>Take it further.</h3>${labs.length ? `<div class="bl-linkgroup"><span class="bl-label">Test it in the lab</span><div class="bl-lablinks">${labs.map(lab => `<a href="./labs.html#${encodeURIComponent(lab.id)}"><span>${esc(lab.title)}</span><span aria-hidden="true">↗</span></a>`).join('')}</div></div>` : ''}<details class="bl-terms"><summary id="bl-terms-title">Key terms · ${(topic.keyTerms || []).length}</summary><dl>${(topic.keyTerms || []).map(term => `<div><dt>${esc(term.term)}</dt><dd>${esc(term.definition)}</dd></div>`).join('')}</dl></details><p class="bl-revisit">Use the model, make a prediction, then try it in Solve or Reason. You can move between them at any point.</p></aside></div>
       ${connectionMap(topic,mode.id)}
       ${sourcesFor(topic) ? `<p class="bl-sources">Read further ${sourcesFor(topic)}</p>` : ''}<div class="bl-legacy"><a href="#library">← All biology</a><a href="./labs.html">Explore the lab →</a></div>`;
+    const guide = root.querySelector('.bl-guide-toggle');
+    guide.addEventListener('click', () => {
+      guide.setAttribute('aria-expanded', String(guide.getAttribute('aria-expanded') !== 'true'));
+    });
     const switchMode = id => { focusMode = id; location.hash = url(topic, id); };
     window.BioDepth?.mount(root,topic);
     root.querySelectorAll('[data-lesson-section]').forEach(button => button.addEventListener('click', () => {
@@ -265,14 +270,30 @@
     }));
     root.querySelectorAll('[data-answer]').forEach(button => button.addEventListener('click', () => answer(topic, Number(button.dataset.check), Number(button.dataset.answer))));
     Object.entries(entry.checked).forEach(([index, chosen]) => { if (Number.isInteger(chosen) && topic.quickCheck?.[index]?.options[chosen] != null) answer(topic, Number(index), chosen, false); });
-    if (window.BioLibraryVisuals?.mount) visualCleanup = window.BioLibraryVisuals.mount(root.querySelector('#bl-visual'), topic, { topics, mode:mode.id, url, onContext:detail => window.BioContext?.publish({kind:'learn', topic:topic.id,title:topic.title,subtopic:detail,mode:mode.id,summary:topic.summary}) });
+    const renderer = topic.id==='cell-structure' && window.BioCellExplorer?.mount ? window.BioCellExplorer : window.BioLibraryVisuals;
+    if (renderer?.mount) visualCleanup = renderer.mount(root.querySelector('#bl-visual'), topic, { topics, mode:mode.id, url, onContext:detail => window.BioContext?.publish({kind:'learn', topic:topic.id,title:topic.title,subtopic:detail,mode:mode.id,summary:topic.summary}) });
     else root.querySelector('#bl-visual').innerHTML = `<div class="bl-diagram"><div class="bl-stepdetail"><strong>Visual sequence</strong>${esc(topic.explanations?.visual)}</div></div>`;
     // Reveal the selected lens inside the horizontal strip without moving the
     // document. This also covers direct links to later modes on a phone.
     const strip = root.querySelector('.bl-modes'), activeTab = strip.querySelector('[aria-selected="true"]');
+    const pageModes = root.querySelector('.bl-mode-page');
+    const syncPage = () => {
+      const back = strip.scrollLeft > strip.clientWidth / 2;
+      pageModes.toggleAttribute('data-back', back);
+      pageModes.setAttribute('aria-label', back ? 'Previous explanation modes' : 'More explanation modes');
+    };
+    pageModes.addEventListener('click', () => {
+      strip.scrollLeft = pageModes.hasAttribute('data-back') ? 0 : strip.scrollWidth;
+      syncPage();
+    });
+    strip.addEventListener('scroll', syncPage, {passive:true});
     const stripBounds = strip.getBoundingClientRect(), activeBounds = activeTab.getBoundingClientRect();
     if (activeBounds.right > stripBounds.right) strip.scrollLeft += activeBounds.right - stripBounds.right + 8;
     else if (activeBounds.left < stripBounds.left) strip.scrollLeft -= stripBounds.left - activeBounds.left + 8;
+    if (pageModes.offsetWidth) {
+      strip.scrollLeft = Array.from(strip.children).indexOf(activeTab) >= 3 ? strip.scrollWidth : 0;
+      syncPage();
+    }
     if (focusMode) { root.querySelector('#bl-mode-' + focusMode)?.focus({preventScroll:true}); focusMode = null; }
   }
   function answer(topic, index, chosen, save = true) {

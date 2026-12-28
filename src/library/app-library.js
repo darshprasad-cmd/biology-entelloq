@@ -28,6 +28,22 @@
     const crumb=document.getElementById('routeLabel');if(crumb)crumb.textContent=({learn:'Learn',labs:window.EntelloqScience?.enabled?.()?'Virtual Labs':'Lab',reason:'Reason',solve:'Solve'}[section])+' / '+(c.title||id)+(c.subtopic?' / '+c.subtopic:'');
   });
   window.BioAppContext?.refreshHome();
+  // Advertise the optical stack only in a build that includes it.
+  if (window.BioqPackage && parent.document.documentElement.hasAttribute('data-cell-stack')) {
+    document.documentElement.setAttribute('data-cell-stack','');
+    for (const [selector, className] of [['#nav','navi'],['.explore-worlds','btn']]) {
+      const host = document.querySelector(selector);
+      if (!host) continue;
+      const link = document.createElement('a');
+      link.className = className;
+      link.href = 'microscopy.html';
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.setAttribute('aria-label','Open fluorescence microscope in a new tab');
+      link.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" fill="none" aria-hidden="true"><path d="m7 4 5-2 4 9-5 2zM10 3 9 1.5m4 11 .6 1.5m2-7a7 7 0 0 1-.8 14H4m0-5h8m-5 0v5"/></svg> Microscope ↗';
+      host.append(link);
+    }
+  }
   // Add a curriculum entry without changing the existing launcher or routes.
   let cbseHost;
   try { if (window.top !== window) cbseHost = window.top.BioCBSE; } catch (_) { /* A foreign embedding origin cannot expose the local profile. */ }

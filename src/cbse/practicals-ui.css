@@ -3,3 +3,22 @@
 @media(max-width:850px){.cbsep-reading-grid{grid-template-columns:minmax(0,1fr)}.cbsep-aside{border-left:0;border-top:1px solid #39563f;padding:24px 0;grid-row:1}.cbsep-aside h2{margin-top:0}.cbsep-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:450px){.cbsep-card{padding:18px}.cbsep-toc button{flex:1}.cbsep-top button{padding:9px 12px!important}.cbsep-safety{padding:15px}.cbsep-viva{padding:15px}}
 @media(prefers-reduced-motion:reduce){.cbsep button:active{transform:none}}
+.cbsep-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cbsep-filters:not(:has(button:not([hidden]))){display:none}
+#bio-cbse .cbsep-filters button{font-size:14px;gap:8px;font-weight:550;padding:8px 12px;border-radius:24px}
+#bio-cbse #cbsep-interactive[aria-pressed=true]{color:#0b2719;background:#a0ebbd;border-color:#a0ebbd}
+#cbsep-interactive span{width:16px;height:16px;display:grid;place-content:center;border:1.5px solid currentColor;border-radius:5px}
+#cbsep-interactive[aria-pressed=true] span::after{content:"";height:8px;width:4px;transform:translateY(-1px) rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0}
+#cbsep-interactive b{font-size:12px;line-height:20px;min-width:20px;border-radius:12px;background:rgba(158,235,186,.18)}
+#cbsep-interactive[aria-pressed=true] b{background:rgba(0,40,18,.12)}
+#bio-cbse #cbsep-reset{background:none;color:#bcf5d3;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
+#bio-cbse #cbsep-count{font-size:14px;color:#bad4c4;margin:10px 0 0}
+#cbsep-search::placeholder{opacity:1;color:#a0b8a8}
+#bio-cbse .cbsep-card .cbsep-eyebrow{margin:0 0 5px!important}
+#bio-cbse .cbsep-card h2{margin-bottom:5px}
+#bio-cbse .cbsep-card h2 a{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:48px;overflow-wrap:anywhere;border-radius:4px}
+.cbsep-card h2 a::after{content:"";flex:none;width:9px;height:9px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:6px}
+.cbsep-card:focus-within{border-color:#9fe1bc}
+@media(hover:hover){.cbsep-card h2 a:hover{text-decoration:underline;text-underline-offset:4px}}
+@media(max-width:520px){#bio-cbse .cbsep .cbse-tabs{gap:6px}#bio-cbse .cbsep .cbse-tabs button{padding:9px 4px;font-size:14px}}
+@media(min-width:700px){.cbsep-search{display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:center}.cbsep-search label,#cbsep-count{grid-column:1/-1}.cbsep-filters{margin:0}}

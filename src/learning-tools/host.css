@@ -47,3 +47,14 @@ body main .bql-entry>h2{font-size:clamp(21px,2.4vw,27px);line-height:1.25;letter
  .bql-footer>span{white-space:normal;padding:0;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.bql-entry *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+@media(max-width:850px),(max-height:520px) and (pointer:coarse){
+  body .bql-entry{margin:0 auto;padding:10px clamp(12px,4vw,24px);border:none;background:none;box-shadow:none}
+  body .bql-entry :is(h2,p,small,.bql-card>span){display:none}
+  body .bql-entry .bql-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  body .bql-entry .bql-card{min-width:0;min-height:50px;display:grid;place-items:center;padding:8px;border-radius:9px;text-align:center}
+  body .bql-entry .bql-card strong{font-size:14px;line-height:1.25;letter-spacing:-.2px;font-weight:500;margin:0}
+  body .bql-entry .bql-card::after{display:none}
+  body .bql-entry[data-count="1"] .bql-cards{grid-template-columns:1fr}
+  body .bql-entry[data-count="3"] .bql-card:last-child{grid-column:1/-1}
+}

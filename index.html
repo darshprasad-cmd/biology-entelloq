@@ -138,6 +138,31 @@ body{background:#050b08}.pe-launch{background:#050b08;color:#e9ece5;overflow:hid
 @media(prefers-reduced-motion:reduce){.bio-hero-image{transform:none!important;will-change:auto}.bio-life-note{translate:none!important}.bio-motes i{animation:none!important;opacity:.2}.bio-reveal-pending{opacity:1!important;transform:none!important}.bio-teaser>img,.pe-world-visual img{transform:none!important}.bio-life-note,.bio-life-dot,.bio-hero-image{animation:none!important}}
 </style>
 <link rel="stylesheet" href="src/launch/restored-realism.css">
+<style id="phone-layout">
+.bio-phone-intro{display:none}
+@media(max-width:850px){
+  .bio-launch .bio-nav,.bio-intro .bio-nav{height:74px;gap:8px;padding:0 16px}
+  .bio-nav .bio-nav-actions{gap:4px}
+  .bio-nav .bio-get-started,.bio-hero .bio-eyebrow,.bio-watch small{display:none}
+  .bio-nav .bio-search-trigger,.bio-nav #eqx-fab{width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0}
+  .bio-nav #eqx-fab{position:static;box-shadow:none;background:transparent;border:none;font-size:0;gap:0;transform:none}
+  .bio-nav #eqx-fab svg{width:20px;height:20px}
+  .bio-nav .bio-brand>span{font-size:15px;letter-spacing:.22em}
+  .bio-intro .bio-hero{display:block;padding:52px 6vw 34px;min-height:0}
+  .bio-hero .bio-hero-description{max-width:30ch;font-size:15px;line-height:1.55;color:#dae2d7;margin-bottom:24px}
+  .bio-hero .bio-phone-intro{display:block}
+  .bio-hero .bio-wide-intro{display:none}
+  .bio-hero .bio-hero-actions{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-top:26px}
+  .bio-hero .bio-explore-button{min-height:50px;background:#c9f7cf;color:#0a2514!important;font-size:15px!important;font-weight:550;padding:0 18px}
+  .bio-hero .bio-explore-button>span{color:inherit}
+  .bio-hero .bio-watch{font-size:14px;min-height:44px}
+  .bio-hero .bio-watch .bio-play{display:none}
+  .bio-hero .bio-life-note{position:static;display:inline-flex;min-height:44px;align-items:center;padding:0;margin-top:32px;gap:12px;border:none;box-shadow:none;background:none;backdrop-filter:none;animation:none;transform:none}
+  .bio-hero .bio-life-note span:last-child{font-size:14px}
+  .bio-hero .bio-life-note small{font-size:12px}
+  .bio-hero .bio-life-dot{width:20px;height:20px;animation:none}
+}
+</style>
 </head>
 <body data-page="home">
 <div id="lnd" class="pe-launch">
@@ -154,7 +179,7 @@ body{background:#050b08}.pe-launch{background:#050b08;color:#e9ece5;overflow:hid
       </header>
       <nav class="bio-section-rail" aria-label="Page sections"><a class="on" href="#bio-welcome" aria-label="01 — Welcome">01</a><a href="#pe-worlds" aria-label="02 — Explore the worlds">02</a><a href="#pe-experiment" aria-label="03 — Live experiment">03</a><a href="#pe-founder" aria-label="04 — Meet the founder">04</a></nav>
       <div class="bio-hero">
-        <div class="bio-hero-copy"><p class="bio-eyebrow">WELCOME TO ENTELLOQ</p><h1 id="bio-title">Where Biology<br>Comes <em>Alive.</em></h1><p class="bio-hero-description">An immersive laboratory that brings the living world closer — through interactive models, hands-on experiments, and a little curiosity.</p><div class="bio-hero-actions"><a class="bio-explore-button" href="app.html#home">Start Exploring <span aria-hidden="true">→</span></a><a class="bio-watch" href="#pe-experiment"><span class="bio-play" aria-hidden="true">▷</span><span>Try a Live Model<small>Change it. See what happens.</small></span></a></div></div>
+        <div class="bio-hero-copy"><p class="bio-eyebrow">WELCOME TO ENTELLOQ</p><h1 id="bio-title">Where Biology<br>Comes <em>Alive.</em></h1><p class="bio-hero-description"><span class="bio-wide-intro">An immersive laboratory that brings the living world closer — through interactive models, hands-on experiments, and a little curiosity.</span><span class="bio-phone-intro">Explore a cell, try an experiment or see how living systems work.</span></p><div class="bio-hero-actions"><a class="bio-explore-button" href="app.html#home">Start Exploring <span aria-hidden="true">→</span></a><a class="bio-watch" href="#pe-experiment"><span class="bio-play" aria-hidden="true">▷</span><span>Try a Live Model<small>Change it. See what happens.</small></span></a></div></div>
         <a class="bio-life-note" href="app.html#universe"><span class="bio-life-dot" aria-hidden="true"><i></i></span><span>Unravel Life<small>From molecules to ecosystems.</small></span></a>
         <div class="bio-proof-note"><span class="bio-proof-symbol" aria-hidden="true">◎</span><span>Made for curious minds.<br><small>Free to explore. No account needed.</small></span></div>
       </div>
@@ -1242,5 +1267,18 @@ body{background:#050b08}.pe-launch{background:#050b08;color:#e9ece5;overflow:hid
 </script>
 
 <!-- ENTELLOQ-ECOSYSTEM-SWITCHER:END -->
+<script>
+/* Keep one switcher and its original click handler when the screen rotates. */
+(function(){
+  const nav=document.querySelector('.bio-nav-actions'),switcher=document.getElementById('eqx-fab');
+  if(!nav || !switcher)return;
+  const anchor=document.createComment('app switcher');
+  switcher.before(anchor);
+  const narrow=matchMedia('(max-width:850px)');
+  function position(){if(narrow.matches)nav.append(switcher);else anchor.after(switcher)}
+  position();
+  narrow.addEventListener('change',position);
+})();
+</script>
 </body>
 </html>
