@@ -1,6 +1,7 @@
 /* Verify the real distributable without a source server, network dependencies,
  * user accounts or camera hardware. Run after scripts/build-single-file.py. */
 'use strict';
+const { changeMobileTheme } = require('./check-mobile-menu.cjs');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -449,9 +450,7 @@ async function runSuite(browser, mode, url) {
       opened = await section(page, url, 'learn/topic/' + topic + '/advanced', '[data-depth-topic="' + topic + '"]');
       for (const theme of ['dark', 'light']) {
         if (await opened.shell.locator('html').getAttribute('data-theme') !== theme) {
-          await opened.shell.locator('#exploreBtn').click();
-          await opened.shell.locator('#exploreTheme').click();
-          await opened.shell.locator('#exploreClose').click();
+          await changeMobileTheme(opened.shell);
         }
         await opened.frame.waitForFunction(theme => document.documentElement.dataset.theme === theme, theme);
         evidenceChecks.push({ width, topic, theme, result: await checkEvidenceTable(page, opened.frame) });
@@ -465,9 +464,7 @@ async function runSuite(browser, mode, url) {
       opened = await section(page, url, 'learn/topic/phylogenetic-trees/visual', '[data-depth-topic="phylogenetic-trees"]');
       for (const theme of ['dark', 'light']) {
         if (await opened.shell.locator('html').getAttribute('data-theme') !== theme) {
-          await opened.shell.locator('#exploreBtn').click();
-          await opened.shell.locator('#exploreTheme').click();
-          await opened.shell.locator('#exploreClose').click();
+          await changeMobileTheme(opened.shell);
         }
         await opened.frame.waitForFunction(theme => document.documentElement.dataset.theme === theme, theme);
         run.phylogeny.push({ width, theme, result: await checkPhylogeny(page, opened.frame) });

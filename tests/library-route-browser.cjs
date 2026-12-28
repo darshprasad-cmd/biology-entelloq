@@ -39,6 +39,20 @@ async function checkLibraryRoute(page, initialWorld, options = {}) {
         document.querySelector('[data-mode="' + mode + '"]')?.getAttribute('aria-selected') === 'true';
     }, { id, mode });
   };
+  const compactLesson = () => world.evaluate(() =>
+    matchMedia('(max-width:850px), (max-height:520px) and (pointer:coarse)').matches);
+  const guide = '.bl-guide-toggle';
+  const curriculum = '.bl-curriculum-detail summary';
+  const expandGuide = async label => {
+    await focused(guide, label + ': Guide has keyboard focus');
+    await focusOutline(guide);
+    assert.equal(await world.locator(guide).getAttribute('aria-expanded'), 'false');
+    assert.equal(await world.locator(curriculum).isVisible(), false);
+    await page.keyboard.press('Enter');
+    assert.equal(await world.locator(guide).getAttribute('aria-expanded'), 'true');
+    assert.equal(await world.locator(curriculum).isVisible(), true);
+    await focused(guide, label + ': opening the guide preserves keyboard focus');
+  };
   const atTopic = async (id, mode, label) => {
     await waitTopic(id, mode);
     await focused('#bl-topic-title', label + ': new lesson heading receives focus');
@@ -48,7 +62,11 @@ async function checkLibraryRoute(page, initialWorld, options = {}) {
     assert.equal(await world.locator('[data-practice="solve"]').getAttribute('href'), './solve.html#learn/' + id + '/' + mode);
     assert.equal(await world.locator('[data-practice="reason"]').getAttribute('href'), './reason.html#learn/' + id + '/' + mode);
     await page.keyboard.press('Tab');
-    await focused('.bl-curriculum-detail summary', label + ': next Tab enters the lesson instead of restarting at its breadcrumb');
+    if (await compactLesson()) {
+      await expandGuide(label);
+      await page.keyboard.press('Tab');
+    }
+    await focused(curriculum, label + ': keyboard navigation enters the lesson instead of restarting at its breadcrumb');
     checks.push(label);
   };
   const activate = async selector => {
@@ -77,6 +95,10 @@ async function checkLibraryRoute(page, initialWorld, options = {}) {
     await focused('[data-mode="visual"]', 'Try-next-mode retains the selected-tab focus contract');
     checks.push('Existing explanation tab focus');
 
+    if (await compactLesson()) {
+      await world.locator(guide).focus();
+      await expandGuide('New explanation mode');
+    }
     await activate('.bl-subnav a[href="#topic/calvin-cycle/visual"]');
     await atTopic('calvin-cycle', 'visual', 'Subtopic Enter');
     const related = world.locator('.bl-mapbranch a').first();

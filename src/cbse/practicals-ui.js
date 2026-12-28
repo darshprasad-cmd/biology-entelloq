@@ -30,7 +30,47 @@
       const chromatographyCard=cards.find(node=>node.querySelector('[data-practical="b11-a-e08"]'));
       if(chromatographyCard){const cue=root.document.createElement('p');cue.textContent='Includes an interactive synthetic chromatography bench with a measuring cursor, setup checks and a local Rf notebook.';chromatographyCard.append(cue);}
       // END CBSE CHROMATOGRAPHY CUE
-      const update=()=>{const terms=search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);let visible=0;cards.forEach((node,index)=>{const guide=[...standard,...alternatives][index];const text=JSON.stringify(guide).toLocaleLowerCase();node.hidden=!terms.every(t=>text.includes(t));if(!node.hidden)visible++;});count.textContent=visible+' of '+cards.length+' guides shown';container.querySelector('.cbsep-empty').hidden=visible>0;};
+      // Match the visible cues as well as the full guide, without indexing on each keystroke.
+      const benches=new Map([
+        ['s9-e04',root.BioMicroscopy],['b11-a-e03',root.BioPotatoOsmosis],
+        ['b11-a-e08',root.BioChromatography],['b12-a-e01',root.BioPollen]
+      ]);
+      const normalize=value=>value.toLowerCase().replace(/[‐‑–—-]/g,' ');
+      const entries=cards.map(node=>{
+        const key=node.querySelector('[data-practical]').dataset.practical;
+        const interactive=typeof benches.get(key)?.mount==='function';
+        const text=normalize(JSON.stringify(find(key))+' '+node.textContent);
+        return {node,interactive,text};
+      });
+      const available=entries.filter(e=>e.interactive).length;
+      const sections=[...container.querySelectorAll('.cbsep-grid')].map(grid=>grid.closest('section'));
+      const empty=container.querySelector('.cbsep-empty');
+      search.placeholder=year===11?'Try chromatography or controls':'Search Class '+year+' guides';
+      const tools=root.document.createElement('div');
+      tools.className='cbsep-filters';
+      tools.innerHTML=(available?'<button type="button" id="cbsep-interactive" aria-pressed="false"><span aria-hidden="true"></span>Interactive only <b>'+available+'</b></button>':'')+
+        '<button type="button" id="cbsep-reset" hidden>Reset</button>';
+      count.before(tools);
+      const toggle=tools.querySelector('#cbsep-interactive'),reset=tools.querySelector('#cbsep-reset');
+      let interactiveOnly=false;
+      const update=()=>{
+        const terms=normalize(search.value).trim().split(/\s+/).filter(Boolean);
+        let visible=0;
+        for(const {node,interactive,text} of entries){
+          node.hidden=(interactiveOnly&&!interactive)||!terms.every(term=>text.includes(term));
+          if(!node.hidden)visible++;
+        }
+        for(const section of sections)section.hidden=!section.querySelector('.cbsep-card:not([hidden])');
+        toggle?.setAttribute('aria-pressed',String(interactiveOnly));
+        reset.hidden=!interactiveOnly&&!search.value;
+        count.textContent=visible+' of '+entries.length+' guides shown';
+        empty.hidden=visible>0;
+        if(!visible)empty.textContent=interactiveOnly
+          ?'No interactive guides match. Turn off the filter or reset your search.'
+          :'No guides match. Try a shorter term or reset your search.';
+      };
+      toggle?.addEventListener('click',()=>{interactiveOnly=!interactiveOnly;update();});
+      reset.addEventListener('click',()=>{search.value='';interactiveOnly=false;update();search.focus();});
       search.addEventListener('input',update);update();
     }else{
       const linked=g.alternativeNotAdditional?g.links:data.alternatives.filter(a=>a.links.includes(g.id)).map(a=>a.id);

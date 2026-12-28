@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Biology Entelloq — an interactive learning workspace, dissection lab and Biology Universe, with a downloadable offline edition.">
-<title>Biology Entelloq</title>
+<meta name="description" content="Explore animal and plant cells, try interactive biology lessons and open virtual labs. Start as a guest or download the offline edition.">
+<title>Biology Entelloq | Interactive Cells and Virtual Labs</title>
 <link rel="canonical" href="https://biology.entelloq.com/">
-<meta property="og:title" content="Biology Entelloq — An Open Laboratory for Life">
-<meta property="og:description" content="Explore interactive biology lessons, experiments, the dissection theatre and the living universe.">
+<meta property="og:title" content="Biology Entelloq | Interactive Cells and Virtual Labs">
+<meta property="og:description" content="Explore animal and plant cells, try interactive biology lessons and open virtual labs. Start as a guest or download the offline edition.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://biology.entelloq.com/">
 <meta property="og:image" content="https://biology.entelloq.com/bioq-og.jpg">
@@ -25,7 +25,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#081016;col
 <body>
 <dialog id="bio-cbse" aria-label="Your CBSE study workspace"></dialog>
 <script>__BIOQ_CBSE_ENTRY__</script>
-<div id="bioq-loading" role="status"><strong>Biology Entelloq</strong><p id="bioq-loading-message">Downloading your biology workspace…</p><button id="bioq-retry" hidden onclick="location.reload()">Try again</button></div>
+<div id="bioq-loading" role="status" data-nosnippet><strong>Biology Entelloq</strong><p id="bioq-loading-message">Downloading your biology workspace…</p><button id="bioq-retry" hidden onclick="location.reload()">Try again</button></div>
 <iframe id="bioq-workspace" title="Biology Entelloq" allow="camera; fullscreen" allowfullscreen></iframe>
 <noscript>Enable JavaScript to open the interactive biology workspace.</noscript>
 <script>window.__bioqOpeningTimer=setTimeout(()=>{if(!window.BioqPackage){document.getElementById('bioq-loading-message').textContent='Still downloading. You can wait, or try again if the connection stopped.';document.getElementById('bioq-retry').hidden=false;}},12000);</script>

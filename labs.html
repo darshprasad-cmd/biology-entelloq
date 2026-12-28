@@ -486,6 +486,35 @@ body main .ln-question h2{font:500 21px/1.5 var(--display);margin:0 0 8px;letter
 @media(max-width:760px){.lc-heading{display:block}.lc-library-note{display:flex;flex-wrap:wrap;gap:8px 15px;text-align:left;margin-top:16px}.lc-library-note span:last-child{max-width:none}.lc-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}.lb-page #lab-workflow{grid-template-columns:1fr;gap:14px}.lb-page #lab-workflow>label{grid-column:1;grid-row:2}.lb-page #lab-workflow .ln-workflow-hint{grid-row:3;margin:0}.lb-page .lb-hd{display:block}.lc-workspace-nav{display:flex;flex-wrap:wrap;gap:3px 9px;margin-top:14px}.lc-workspace-nav button{padding:5px 0}.lc-card-copy .lb-tag{font-size:8px;letter-spacing:.06em}}
 @media(max-width:480px){.lb-library.band,.lb-page.band{padding-top:25px}.lc-heading .h1{max-width:300px;font-size:29px}.lc-heading p{font-size:12px}.lc-library-note span:last-child{font-size:10px}.lb-library .ln-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.lb-library .ln-filters input,.lb-library .ln-filters select{font-size:12px}.lc-catalog{gap:14px 10px}.lc-card{border-radius:10px}.lc-card-copy{padding:12px 10px;gap:7px}.lb-library .lc-card h2{font-size:14px;line-height:1.35}.lc-card .ln-card-meta{font-size:9px;gap:6px}.lc-card .ln-card-meta span+span:before{margin-right:6px}.lc-preview-type{font-size:7px;left:6px;bottom:6px;padding:3px 5px}.lc-open{right:6px;bottom:6px;width:21px;height:21px;font-size:13px}.lb-page .ln-breadcrumb{font-size:10px;gap:7px;margin-bottom:18px}.lb-page .lb-hd .lead{font-size:12px}.lb-page .lb-stage{padding:12px}.lb-page #lab-workflow .ln-question h2{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.lc-card,.lc-preview img,.lc-open{transition:none}.lc-card:hover,.lc-card:hover .lc-preview img{transform:none}}
+
+
+/* Keep the investigation visible alongside the controls that change it. */
+@media(max-width:850px),(max-height:520px) and (pointer:coarse){
+  #labsApp .lb-library,#labsApp .lb-page{padding:8px clamp(12px,4vw,24px) 40px;width:100%}
+  #labsApp .lc-heading{padding:0 0 12px;margin:0 0 14px;display:block}
+  #labsApp .lc-heading :is(.eyebrow,p),#labsApp .lc-library-note span+span{display:none}
+  #labsApp .lc-heading h1,#labsApp .lb-hd h1{font-size:25px;line-height:1.2;letter-spacing:-.55px;margin:0}
+  #labsApp .lc-library-note{padding:0;border:none;margin:6px 0 0;text-align:left;font-size:14px}
+  #labsApp .ln-breadcrumb{margin:0;min-height:44px;font-size:13px;display:flex;align-items:center;gap:9px}
+  #labsApp .ln-breadcrumb a{display:flex;align-items:center;min-height:44px}
+  #labsApp .lb-hd{display:block;margin:0 0 10px;padding:0}
+  #labsApp .lb-hd .lb-tag,#labsApp .ln-breadcrumb span:last-child,#labsApp .ln-breadcrumb span:nth-last-child(2){display:none}
+  #labsApp .lc-lab-title .lead{font-size:14px;line-height:1.5;margin:8px 0}
+  #labsApp .lc-workspace-nav{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:4px 0;padding:0}
+  #labsApp .lc-workspace-nav button{min-height:44px;font-size:14px}
+  #labsApp .lc-workspace-nav button span{display:none}
+  #labsApp .lb-page>.bpe-tools{position:static}
+}
+@media(max-width:850px){
+  /* The bench already carries its own Record and Save buttons. */
+  html[data-excellence=true] #labsApp .lb-page:has(#labStage .bpe-inline-actions){display:flex;flex-direction:column}
+  html[data-excellence=true] #labsApp .lb-page:has(#labStage .bpe-inline-actions)>*{min-width:0}
+  html[data-excellence=true] #labsApp .lb-page:has(#labStage .bpe-inline-actions)>.bpe-context{order:3;margin:0 0 12px}
+  html[data-excellence=true] #labsApp .lb-page:has(#labStage .bpe-inline-actions)>#labStage{order:4}
+  html[data-excellence=true] #labsApp .lb-page:has(#labStage .bpe-inline-actions)>.bpe-tools{order:5}
+  html[data-excellence=true] #labsApp .lb-page:has(#labStage .bpe-inline-actions)>#lab-workflow{order:6}
+  html[data-excellence=true] #labsApp .lb-page:has(#labStage .bpe-inline-actions)>#lab-notebook{order:7}
+}
 </style>
 <!-- BIO-LIBRARY:labs-style:END -->
 <!-- BIO-PREVIEWS:css:START -->

@@ -42,7 +42,7 @@
         <p class="cbse-kicker"><i aria-hidden="true"></i>Your biology, your starting point</p>
         <h1 tabindex="-1">Let’s make this workspace <em>yours.</em></h1>
         <p class="cbse-muted">Four quick choices. A study route that starts with you, and a whole world of biology to explore.</p>
-        <p class="cbse-device-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3"/></svg>Saved on this device. Change it anytime.</p>
+        <p class="cbse-device-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3"/></svg><span class="cbse-note-full">Saved on this device. Change it anytime.</span><span class="cbse-note-brief">Saved here only. No account needed.</span></p>
         <div class="cbse-route-preview" aria-label="Your learning approach">
           <p class="cbse-kicker">Room to understand. Space to explore.</p>
           <ol><li><span aria-hidden="true">01</span><div><b>Connect the ideas</b><small>Explanations that build understanding.</small></div></li><li><span aria-hidden="true">02</span><div><b>Make it tangible</b><small>Explore models and practical preparation.</small></div></li><li><span aria-hidden="true">03</span><div><b>Test your thinking</b><small>Recall, check, and learn from mistakes.</small></div></li></ol>

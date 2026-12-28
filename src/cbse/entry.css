@@ -71,31 +71,46 @@
 #bio-cbse[data-view=questionnaire] .cbse-aside>small{display:block;font-size:10px;color:#a0b2a4}
 @media(hover:hover) and (pointer:fine){#bio-cbse[data-view=questionnaire] .cbse-choice>span:hover{background:#1b2821;border-color:#9adbbd}#bio-cbse[data-view=questionnaire] .cbse-primary:hover{background:#b1e9cd}#bio-cbse[data-view=questionnaire] .cbse-quiet:hover{background:#1b2821}}
 @media(max-width:1000px){.cbse-onboard{grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);column-gap:30px}#bio-cbse[data-view=questionnaire] .cbse-choices--classYear{grid-template-columns:repeat(2,minmax(0,1fr))}#bio-cbse[data-view=questionnaire] .cbse-choices--goal{grid-template-columns:1fr}#bio-cbse[data-view=questionnaire] .cbse-choices--goal .cbse-choice>span{min-height:50px;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding-right:24px}.cbse-choices--goal .cbse-choice-mark{top:22px}}
-@media(max-width:760px){
- #bio-cbse[data-view=questionnaire]{padding:20px 20px 32px}
- #bio-cbse[data-view=questionnaire] .cbse-brand{margin-bottom:26px;padding-bottom:20px;gap:8px;align-items:center}
- #bio-cbse[data-view=questionnaire] .cbse-brand strong{font-size:12px}#bio-cbse[data-view=questionnaire] .cbse-brand strong span{display:block}
- #bio-cbse[data-view=questionnaire] .cbse-brand strong span{margin:4px 0 0;font-size:9px;text-align:left}
- #bio-cbse[data-view=questionnaire] .cbse-brand>span{font-size:10px;max-width:none}
- .cbse-onboard{grid-template-columns:minmax(0,1fr);grid-template-areas:'intro' 'form' 'privacy';gap:26px}
+.cbse-note-brief{display:none}
+/* Keep one native Skip/Cancel control in the form and give it a dedicated
+   spot beside the brand on phones, including short landscape viewports. */
+@media(max-width:850px),(max-width:1000px) and (max-height:520px){
+ #bio-cbse[data-view=questionnaire]{
+   padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+   scroll-padding-block:16px;overscroll-behavior:contain
+ }
+ #bio-cbse[data-view=questionnaire] .cbse-inner{max-width:540px;position:relative}
+ #bio-cbse[data-view=questionnaire] .cbse-brand{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:48px;margin:0 0 16px;padding:0 116px 0 0;border:0}
+ #bio-cbse[data-view=questionnaire] .cbse-brand strong{font-size:12px;letter-spacing:.15em}
+ #bio-cbse[data-view=questionnaire] .cbse-brand strong span{margin-left:4px;font-size:10px;letter-spacing:.11em}
+ #bio-cbse[data-view=questionnaire] .cbse-brand>span{font-size:10px;max-width:none;text-align:left}
+ #bio-cbse[data-view=questionnaire] .cbse-actions [data-action=skip]{position:absolute;top:0;right:0;min-width:98px;max-width:110px;padding:9px 10px;color:#b4ebd0;border-color:#3b5b4c;font-size:14px}
+ .cbse-onboard{grid-template-columns:minmax(0,1fr);grid-template-areas:'intro' 'form' 'privacy';gap:20px}
  .cbse-intro{padding:0}
- #bio-cbse[data-view=questionnaire] .cbse-intro>.cbse-kicker{font-size:9px;margin-bottom:14px;gap:8px}
- #bio-cbse[data-view=questionnaire] h1{font-size:36px;max-width:13em;margin-bottom:14px}
- #bio-cbse[data-view=questionnaire] .cbse-muted{font-size:13px;line-height:1.7;margin-bottom:14px;max-width:480px}
- #bio-cbse p.cbse-device-note{font-size:11px;line-height:1.6}
- .cbse-route-preview{display:none}
- .cbse-panel-heading{padding:17px 18px;gap:5px}.cbse-panel-heading>span{font-size:9px}.cbse-panel-heading>small{font-size:10px}
- #bio-cbse[data-view=questionnaire] .cbse-form{padding:22px 18px 0}
- #bio-cbse[data-view=questionnaire] fieldset{margin-bottom:23px}
- #bio-cbse[data-view=questionnaire] .cbse-choice>span{min-height:66px}
- #bio-cbse[data-view=questionnaire] .cbse-choices--goal .cbse-choice>span{min-height:54px;align-items:flex-start;flex-direction:column;gap:2px}
- #bio-cbse[data-view=questionnaire] .cbse-choices--minutes{gap:6px}
- #bio-cbse[data-view=questionnaire] .cbse-choices--minutes .cbse-choice>span{padding:10px 5px;align-items:center}
- #bio-cbse[data-view=questionnaire] .cbse-choices--minutes b{font-size:11px;padding:0}
+ .cbse-intro>.cbse-kicker,.cbse-intro>.cbse-muted,.cbse-route-preview,.cbse-panel-heading,.cbse-note-full,.cbse-choices--goal small{display:none}
+ .cbse-note-brief{display:inline}
+ #bio-cbse[data-view=questionnaire] h1{font-size:clamp(26px,7.5vw,32px);max-width:none;margin-bottom:9px}
+ #bio-cbse p.cbse-device-note{font-size:12px;line-height:1.5;gap:6px}
+ .cbse-form-panel{background:none;border:0;box-shadow:none;overflow:visible}
+ #bio-cbse[data-view=questionnaire] .cbse-form{padding:0}
+ #bio-cbse[data-view=questionnaire] fieldset{margin-bottom:18px}
+ #bio-cbse[data-view=questionnaire] legend{font-size:14px;line-height:1.4;gap:8px;margin-bottom:8px}
+ #bio-cbse[data-view=questionnaire] .cbse-choices{gap:8px}
+ #bio-cbse[data-view=questionnaire] .cbse-choice input{scroll-margin-block:56px}
+ #bio-cbse[data-view=questionnaire] .cbse-choice>span{min-height:54px;gap:1px;padding:7px 12px}
+ #bio-cbse[data-view=questionnaire] .cbse-choice b{font-size:13px}
+ #bio-cbse[data-view=questionnaire] .cbse-choice small{font-size:11px}
+ #bio-cbse[data-view=questionnaire] .cbse-choices--goal .cbse-choice>span{min-height:44px;align-items:center;justify-content:flex-start;padding:8px 12px}
+ #bio-cbse[data-view=questionnaire] .cbse-choices--minutes .cbse-choice>span{min-height:44px;padding:8px 4px;align-items:center}
+ #bio-cbse[data-view=questionnaire] .cbse-choices--minutes b{font-size:12px;padding:0}
  #bio-cbse[data-view=questionnaire] .cbse-choices--minutes .cbse-choice-mark{display:none}
- .cbse-form-footer{margin:0 -18px;padding:20px 18px}
- #bio-cbse[data-view=questionnaire] .cbse-actions{grid-template-columns:minmax(0,1fr)}
- #bio-cbse[data-view=questionnaire] .cbse-actions button{min-height:48px}
- #bio-cbse[data-view=questionnaire] .cbse-aside{border-top:1px solid rgba(154,219,189,.18);padding-top:22px;max-width:100%}
+ #bio-cbse[data-view=questionnaire] .cbse-choice-mark{top:50%;right:12px;transform:translateY(-50%);height:9px;width:9px;border-radius:50%;box-shadow:0 0 0 1px #648273}
+ #bio-cbse[data-view=questionnaire] .cbse-choice input:checked+span .cbse-choice-mark{box-shadow:0 0 0 2px #1b2b23,0 0 0 3px #9adbbd}
+ #bio-cbse[data-view=questionnaire] select{padding:8px 10px;font-size:16px;text-overflow:ellipsis}
+ .cbse-form-footer{margin:0;padding:0;background:none;border:0}
+ #bio-cbse[data-view=questionnaire] .cbse-actions{grid-template-columns:minmax(0,1fr);gap:0}
+ #bio-cbse[data-view=questionnaire] .cbse-actions .cbse-primary{font-size:15px;padding:10px 12px}
+ #bio-cbse p.cbse-form-note{font-size:12px;margin-top:10px}
+ #bio-cbse[data-view=questionnaire] .cbse-aside{border-top:1px solid rgba(154,219,189,.18);padding-top:16px;max-width:100%}
 }
 @media(prefers-reduced-motion:reduce){#bio-cbse[data-view=questionnaire] .cbse-choice>span,#bio-cbse[data-view=questionnaire] .cbse-actions button{transition:none}}

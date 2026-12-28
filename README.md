@@ -13,13 +13,29 @@ specimen models, the semantic-search runtime or optional renderers. Assets use
 content-addressed URLs so repeat visits can reuse the browser cache.
 
 ```bash
-python scripts/build-single-file.py --web --output web-dist
-python scripts/build-single-file.py --web --output web-dist --check
+python scripts/build-single-file.py --web --output dist/web-base
+python scripts/build-single-file.py --web --output dist/web-base --check
+python scripts/stage-web.py dist/web-base
+python scripts/stage-web.py dist/web-base --check
 ```
 
 GitHub Pages publishes `web-dist/` only after its required checks pass. The launch
 footer links to `downloads/biology-entelloq-offline.html`, the complete portable
 application. That download contains every local dependency in one HTML file.
+
+Use fresh output directories for each build. The staging step verifies the exact
+file set, enables the hosted cell lesson link and copies `microscopy.html` as a
+separate page. The browser downloads the stack only when a learner opens it.
+The portable application keeps its original standalone behaviour.
+
+The [fluorescence microscope](https://biology.entelloq.com/microscopy.html) displays
+the Allen Institute for Cell Science [cells3d sample](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.cells3d)
+under [CC0](https://gitlab.com/scikit-image/data/-/blob/2cdc5ce89b334d28f06a58c9f0ca21aa6992a5ba/README.md).
+The viewer uses the full published 256 × 256 × 60 grid of 16-bit measurements per
+stain, with 0.26 µm lateral spacing and 0.29 µm between section centres. Its
+colour overlay and contrast controls change display brightness only. The two
+stains identify membrane and nuclear signals. Sampling pitch alone cannot
+establish optical resolution.
 
 The original offline build remains available:
 

@@ -17,6 +17,8 @@ async function accessibility(page,width,state){
 async function run(){
  fs.mkdirSync(out,{recursive:true});let base=process.env.BIOLOGY_CBSE_URL;
  if(!base){const bytes=fs.readFileSync(path.join(root,'dist/index.html'));server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html;charset=utf-8');res.end(bytes);});await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port+'/';}
+ // Localhost defaults to experiment-first entry. This suite covers the questionnaire.
+ if(server)base+='?excellence=0';
  const browser=await chromium.launch({headless:true});
  try{
   for(const width of [1440,768,390,320]){
@@ -49,6 +51,22 @@ async function run(){
    await page.locator('#cbsep-search').fill('plasmolysis');assert.equal(await page.locator('.cbsep-card:visible').count(),1);
    await page.locator('#cbsep-search').fill('no-such-practical-xyz');await page.locator('.cbsep-empty:visible').waitFor();
    await page.locator('#cbsep-search').fill('');assert.equal(await page.locator('.cbsep-card:visible').count(),27);
+   const search=page.locator('#cbsep-search'),filter=page.locator('#cbsep-interactive'),reset=page.locator('#cbsep-reset');
+   const visibleIds=()=>page.locator('.cbsep-card:visible [data-practical]').evaluateAll(links=>links.map(link=>link.dataset.practical));
+   for(const query of ['interactive chromatography bench','  Rf   NOTEBOOK ']){
+    await search.fill(query);assert.deepEqual(await visibleIds(),['b11-a-e08']);
+   }
+   await filter.focus();await page.keyboard.press('Space');assert.equal(await filter.getAttribute('aria-pressed'),'true');
+   assert.deepEqual(await visibleIds(),['b11-a-e08']);
+   await search.fill('');assert.deepEqual(await visibleIds(),['b11-a-e03','b11-a-e08']);
+   assert.equal(await page.locator('.cbsep-alternatives').isVisible(),false);
+   assert.ok(await page.locator('.cbsep-card:visible h2 a').evaluateAll(links=>links.every(a=>a.getBoundingClientRect().height>=44)));
+   await accessibility(page,width,'interactive results');
+   await search.fill('plasmolysis');assert.deepEqual(await visibleIds(),[]);
+   assert.equal(await page.locator('.cbsep-empty').isVisible(),true);
+   await reset.click();assert.equal(await search.inputValue(),'');assert.equal(await filter.getAttribute('aria-pressed'),'false');
+   assert.equal(await search.evaluate(el=>el===document.activeElement),true);
+   assert.equal((await visibleIds()).length,27);assert.equal(await page.locator('.cbsep-alternatives').isVisible(),true);
    assert.equal(await page.locator('#bio-cbse').evaluate(d=>d.scrollWidth<=d.clientWidth+1),true);
    await page.screenshot({path:path.join(out,'library-'+width+'.png')});
    await accessibility(page,width,'catalogue');

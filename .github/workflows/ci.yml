@@ -41,8 +41,9 @@ jobs:
           node --check src/single-file/bridge.js
       - name: Build the web delivery artifact
         run: |
-          python scripts/build-single-file.py --web --output web-dist
-          python scripts/build-single-file.py --web --output web-dist --check
+          python scripts/build-single-file.py --web --output "$RUNNER_TEMP/biology-web"
+          python scripts/build-single-file.py --web --output "$RUNNER_TEMP/biology-web" --check
+          python scripts/stage-web.py "$RUNNER_TEMP/biology-web"
       - name: Verify isolated single-file browser behavior
         env:
           BIOLOGY_PLAYWRIGHT_MODULES: ${{ runner.temp }}/biology-browser/node_modules
@@ -93,7 +94,9 @@ jobs:
             exit 1
           fi
       - name: Verify the tested web artifact is current
-        run: python scripts/build-single-file.py --web --output web-dist --check
+        run: |
+          python scripts/build-single-file.py --web --output "$RUNNER_TEMP/biology-web" --check
+          python scripts/stage-web.py "$RUNNER_TEMP/biology-web" --check
       - name: Upload the validated Pages artifact
         # Keep the existing uploader's dotfile behavior for the generated site.
         uses: actions/upload-pages-artifact@v3

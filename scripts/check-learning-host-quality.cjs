@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const root=path.resolve(__dirname,'..'),portable=process.argv.includes('--portable');
 const modules=process.env.CODEX_NODE_MODULES||process.env.BIOLOGY_PLAYWRIGHT_MODULES||'C:/Users/darsh/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules';
 const {chromium}=require(path.join(modules,'playwright'));
+const {checkMobileMenu}=require('./check-mobile-menu.cjs');
 const evidence=path.join(root,'docs/host-quality');fs.mkdirSync(evidence,{recursive:true});
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.mp4':'video/mp4','.vtt':'text/vtt','.woff2':'font/woff2'};
 const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}fs.readFile(file,(error,data)=>{res.writeHead(error?404:200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(error?'Not found':data);});});
@@ -37,12 +38,16 @@ let browser;
    const dimensions=await section.locator('.bql-frame').evaluate(el=>{const rect=el.getBoundingClientRect();return {top:rect.top,height:rect.height,width:rect.width,viewport:innerHeight,scrollWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};});
    measurements.push({outerViewport:viewport,...dimensions});assert(dimensions.top<190,JSON.stringify(dimensions));assert(dimensions.height>=320);assert(dimensions.height<=dimensions.viewport);assert(dimensions.scrollWidth<=dimensions.viewportWidth+2);
    if(viewport.width===390){
+    assert(await section.locator('#bql-workspace-title').isVisible(),'The active tool title stays visible');
+    assert(await section.locator('.bql-workspace [data-hint]').isVisible(),'The selected tool keeps its hint');
+    assert(await section.locator('.bql-cards').isHidden(),'Tool cards leave the screen while a tool is open');
     const controls=await section.locator('.bql-toolbar button').evaluateAll(buttons=>buttons.map(button=>{const rect=button.getBoundingClientRect();return {name:button.textContent,width:rect.width,height:rect.height};}));
     assert(controls.every(button=>button.width>=44&&button.height>=44),JSON.stringify(controls));
     assert.equal(await section.locator('#bql-workspace-title').evaluate(el=>getComputedStyle(el).fontSize),'17px');
-    const toolBounds=await section.locator('.bql-frame').boundingBox(),floating=await section.parentFrame().locator('#eqx-fab,#bioq-ai-launch').all();let visibleControls=0;
-    for(const control of floating){if(await control.isVisible()){visibleControls++;const rect=await control.boundingBox();assert(toolBounds.y+toolBounds.height<=rect.y-8,JSON.stringify({tool:toolBounds,control:rect}));}}
-    assert.equal(visibleControls,2);
+    const toolBounds=await section.locator('.bql-frame').boundingBox();
+    const menu=await checkMobileMenu(page,section.parentFrame());
+    assert(menu.y+menu.height<=toolBounds.y-8,JSON.stringify({tool:toolBounds,menu}));
+    assert.equal(await tool(section),film,'Menu actions preserve the active lesson');
     const playBounds=await film.locator('#play-button').boundingBox();assert(playBounds.y+playBounds.height<=toolBounds.y+toolBounds.height-1,JSON.stringify({tool:toolBounds,play:playBounds}));
    }
    assert(await film.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
