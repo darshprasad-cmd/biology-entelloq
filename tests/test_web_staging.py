@@ -51,7 +51,7 @@ class WebStaging(unittest.TestCase):
             WEB.stage(base, out, root=root)
             self.assertEqual(WEB.files(out), set(files) | {"microscopy.html"} |
                              {"dissection/" + name for name in WEB.STUDIES})
-            self.assertEqual((out / "index.html").read_bytes(), index.replace(WEB.DOCUMENT, WEB.HOSTED)
+            self.assertEqual((out / "index.html").read_bytes(), index.replace(b'lang="en"', b'lang="en" data-cell-stack')
                              .replace(WEB.PAGE_LOOKUP, WEB.PAGE_LOOKUP + b"host-hook.js\n"))
             self.assertEqual((out / download).read_bytes(), b"portable")
             WEB.stage(base, out, check=True, root=root)

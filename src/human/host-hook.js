@@ -1,4 +1,4 @@
-    if (manifest.delivery === 'web' && name === 'lab.html' && document.documentElement.hasAttribute('data-human-lab')) {
+    if (manifest.delivery === 'web' && name === 'lab.html') {
       // Keep the original lab and download independent. Mount only the small
       // picker integration here. Its separate WebGL scene opens on demand.
       const entry = new URL('dissection/entry.js', base);

@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENT = b'<!doctype html>\n<html lang="en">'
-HOSTED = b'<!doctype html>\n<html lang="en" data-cell-stack data-human-lab>'
+HOSTED = b'<!doctype html>\n<html lang="en" data-cell-stack>'
 PAGE_LOOKUP = (b'    let html = pages.get(name);\n'
                b"    if (!html) throw new Error('The embedded section is missing: ' + name);\n")
 STUDIES = {"index.html", "entry.js", "plates.js", "flow.js", "cases.js", "plates.css", "table.html"}
