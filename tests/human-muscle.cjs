@@ -87,8 +87,38 @@ async function exercise(browser,width,height,touch){
       const rested=await read();
       assert.ok(rested.home&&rested.max===0&&rested.intact&&!rested.pulling,JSON.stringify(rested));
     }
+    // At working magnification the model-space tray distance can exceed
+    // the available phone width. Finish the entire preparation in Focus.
+    await press('#huFocus');
+    for(const expected of ['sartorius','lateral','rectus','intermedius','patella']){
+      const task=await lab.evaluate(()=>[window.__LAB.task.target,window.__LAB.task.tool]);
+      assert.equal(task[0],'hu-right-leg-'+expected);
+      await press('#dock [data-tool="'+task[1]+'"]');
+      await press('#huLocate');
+      await nextFrame();
+      const box=await lab.locator('#huMarker').boundingBox({timeout:3000});
+      assert.ok(box,'Missing Locate marker on '+expected);
+      const x=box.x+box.width/2,y=box.y+box.height/2;
+      if(task[1]==='probe'){
+        if(touch)await page.touchscreen.tap(x,y);
+        else await page.mouse.click(x,y);
+      }else{
+        const distance=Math.min(width*.41,310)*(x>width/2?-1:1);
+        if(touch)await finger('touchStart',x,y);
+        else{await page.mouse.move(x,y);await page.mouse.down()}
+        for(let j=1;j<=6;j++){
+          if(touch)await finger('touchMove',x+distance*j/6,y);
+          else await page.mouse.move(x+distance*j/6,y);
+          await nextFrame();
+        }
+        if(touch)await finger('touchEnd');else await page.mouse.up();
+      }
+      await nextFrame();
+      assert.equal(await lab.locator('#huViewer[open]').count(),0,'A tool tap also activated Inspect');
+    }
+    assert.equal(await lab.locator('#huLocate b').textContent({timeout:3000}),'Next');
     assert.deepEqual(errors,[]);
-    console.log('PASS',width,'local flexion, release, transfer, undo and exact surface restoration');
+    console.log('PASS',width,'local flexion, release, transfer, undo, surface restoration and all five steps in Focus');
   }finally{await page.close()}
 }
 (async()=>{

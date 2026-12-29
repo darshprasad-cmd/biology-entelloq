@@ -221,6 +221,10 @@ body.hu-lab #obj:has(#huFocus){padding-right:140px}
   body.hu-lab #obj:has(#huFocus) #objdots{margin:3px 0 3px 80px}
 }
 body.hu-lab #obj:has(#huFocus) #objtxt{min-width:0;overflow-wrap:anywhere}
+body.hu-lab.bioq-phone #say{top:auto;bottom:calc(var(--above-dock) + 58px);padding:9px 13px}
+body.hu-lab.bioq-phone #say:not(.warn) .lbl{display:none}
+body.hu-lab.bioq-phone #say:not(.warn) .t{margin:0;line-height:1.4}
+body.hu-lab.bioq-phone:has(#huMarker) #say:not(.warn){visibility:hidden}
 @media(max-height:520px){
   body.hu-lab #huFocus{display:none}
   body.hu-lab #obj:has(#huFocus){padding-right:52px}
@@ -8417,14 +8421,14 @@ function createDissection(THREE, ctx) {
     const part = byId.get(lift.partId);
     lift.flex?.restore();
     const moved = part.mesh.position.distanceTo(lift.home);
-    if (moved > 2.6 && placeOnTray(part, state.removed.size)) {
+    if ((moved > 2.6 || lift.flex?.separated()) && placeOnTray(part, state.removed.size)) {
       if (pending) pending.changed = true;
       state.removed.add(part.id);
       emit('lift', part.id, part.name + ' removed and set on the work surface.', { removed: state.removed.size });
       revealLayer(part.layer + 1);
     } else {
       part.mesh.position.copy(lift.home);
-      emit('replace', part.id, part.name + ' returned to the cavity.', {});
+      emit('replace', part.id, part.name + (lift.flex ? ' settled back. Pull farther to move it aside.' : ' returned to the cavity.'), {});
     }
     lift = null;
     finishAction();
@@ -34717,6 +34721,12 @@ SPECIMEN_BUILDERS.human=HU_build;
 SPECIMENS.human={id:'human',name:'Human',blurb:'Study the thorax, head, abdomen and limbs. Switch preparations on the same table.',camera:{pos:[0,17,8],target:[0,0,0]},requiresPinning:false};
 function HU_positions(){
   if(specimenId!=='human'||!HU_frame)return;
+  // Settle any remaining orbit momentum before projecting a lab marker.
+  if(controls.enableDamping){
+    controls.enableDamping=false;
+    controls.update();
+    controls.enableDamping=true;
+  }
   const label=document.querySelector('#huRegion b');
   if(label)label.textContent=HU_label();
   const {center,size}=HU_frame;
@@ -34871,6 +34881,18 @@ function HU_input(e,down){
     soft?.press(c.partId,c.point,1);
   }
 }
+// Decide on a working grip in the capture phase, before OrbitControls can
+// consume the first few pixels of a fast forceps or scalpel stroke.
+addEventListener('pointerdown',e=>{
+  if(specimenId==='human' && !specimenAbort && e.pointerType!=='touch' &&
+     e.button===0 && (currentTool==='forceps'||currentTool==='scalpel') &&
+     tchScene(e) && tchHitsSpecimen(e.clientX,e.clientY))controls.enabled=false;
+},true);
+// A tap can reveal a card under the same finger. Do not dispatch a second
+// synthetic click on its buttons after the tool already handled pointerup.
+addEventListener('touchend',e=>{
+  if(specimenId==='human' && e.target===renderer?.domElement && e.cancelable)e.preventDefault();
+},{capture:true,passive:false});
 
 /* Biology Entelloq · musculoskeletal surface shading. The grain follows
  * the local model. Directions and surface relief are illustrative. */
@@ -35388,10 +35410,20 @@ function HU_muscleLift(part,point){
   }
   const offset=point.clone(),elevation=point.clone(),travel=point.clone();
   const previous=point.clone().set(Infinity,Infinity,Infinity);
+  // Close inspection can make the normal tray distance wider than a phone.
+  // Measure net displacement, not path length, so a grip can be brought back.
+  const start=point.clone().project(camera),cursor=point.clone();
+  const span=HU_detailFrame?Math.min(innerWidth*.275,innerHeight*.22,196):Infinity;
+  let beyond=false;
   return {
+    separated(){return beyond;},
     move(hit){
       if(hit.distanceToSquared(previous)<1e-9)return;
       previous.copy(hit);
+      if(Number.isFinite(span)){
+        cursor.copy(hit).project(camera);
+        beyond=Math.hypot((cursor.x-start.x)*innerWidth/2,(cursor.y-start.y)*innerHeight/2)>span;
+      }
       travel.copy(hit).sub(point);
       const d=travel.length();
       // The contact follows the cursor. Nearby fibres tent upward, the
@@ -36715,7 +36747,7 @@ function onEvent(evt) {
 
   if (evt.kind === 'hover') {
     if (evt.partId) examinedPartId = evt.partId;
-    if(!HU_pinned)shell.setStructure((specimenId!=='human'||!shell.isPhone()||currentTool==='probe') && evt.partId
+    if(!HU_pinned && !(specimenId==='human' && HU_mark))shell.setStructure((specimenId!=='human'||!shell.isPhone()||currentTool==='probe') && evt.partId
       ? { name: evt.text, note: evt.meta && evt.meta.note,
           system: evt.meta && evt.meta.system, actions: actionsFor(evt.partId) }
       : null);
