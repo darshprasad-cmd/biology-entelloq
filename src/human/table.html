@@ -13599,11 +13599,21 @@ function createInstruments(THREE, scene) {
 
   function setVisible(on) {
     visible = !!on;
+    if(!visible)studyTools?.hide();
     Object.keys(tools).forEach((k) => { tools[k].visible = visible && k === current && started; });
   }
 
+  let studyTools=null;
   function update(state) {
     const tool = tools[current];
+    if(specimenId==='human'){
+      tool.visible=false;
+      started=false;
+      if(!studyTools)studyTools=HU_instruments(THREE,track,root);
+      studyTools.draw(currentTool,state,visible);
+      return;
+    }
+    studyTools?.hide();
     if (!tool) return;
     const show = visible && state && state.active && state.point;
     if (!show) { tool.visible = false; started = false; return; }
@@ -35394,6 +35404,7 @@ function HU_muscleLift(part,point){
   if(!p||!n||p.itemSize!==3||n.itemSize!==3||p.count>120000)return;
   soft?.settle(part.id);
   mesh.userData.huPulling=true;
+  HU_forcepsPoint=point.clone();
   const base=p.array.slice(),normals=n.array.slice();
   const inv=mesh.matrixWorld.clone().invert();
   const center=point.clone().applyMatrix4(inv);
@@ -35429,6 +35440,7 @@ function HU_muscleLift(part,point){
       // The contact follows the cursor. Nearby fibres tent upward, the
       // ends trail behind, and tension eases once the bundle lifts clear.
       const pull=.77/(1+d*d*.38);
+      HU_forcepsPoint.copy(camera.position).sub(hit).normalize().multiplyScalar(.34*d/(d+.54)).add(hit);
       elevation.copy(camera.position).sub(hit).normalize()
         .multiplyScalar(.34*d/(d+.54)).applyMatrix4(inv);
       offset.copy(travel).multiplyScalar(-pull).applyMatrix4(inv).sub(elevation);
@@ -35454,6 +35466,128 @@ function HU_muscleLift(part,point){
       p.needsUpdate=n.needsUpdate=true;
       g.boundingSphere.copy(sphere);
       delete mesh.userData.huPulling;
+      HU_forcepsPoint=null;
+    }
+  };
+}
+
+/* Working instruments for Human. Only the specimen participates in picking.
+   Local +Y runs from the point of contact back to the handle. */
+let HU_forcepsPoint=null;
+function HU_instruments(T,track,parent){
+  const set=new T.Group(), tools={}, arms=[];
+  set.name='Study instruments';set.visible=false;parent.add(set);
+  const make=(name)=>{
+    const g=new T.Group();g.name='Study '+name;g.visible=false;set.add(g);
+    return tools[name]=g;
+  };
+  // Soft reflected stripes on curved steel. Avoid black metal in the absence
+  // of an environment map. The normal and view direction are in view space.
+  const steel=track(new T.MeshStandardMaterial({color:0xa0adb6,roughness:.33,metalness:.55}));
+  steel.onBeforeCompile=s=>{
+    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+      vec3 huR=reflect(-normalize(vViewPosition),normal);
+      float huLine=dot(huR,normalize(vec3(.47,.77,.4)));
+      float huEdge=abs(dot(huR,normalize(vec3(.83,-.46,-.29))));
+      float huStrip=.53*exp(-abs(huLine-.44)*17.)+.37*exp(-abs(huLine+.4)*13.)+.29*pow(huEdge,12.);
+      outgoingLight=outgoingLight*.74+vec3(.86,.94,1.)*(huStrip+.049+.092*max(huR.y,0.));
+      #include <opaque_fragment>
+    `);
+  };
+  steel.customProgramCacheKey=()=>'hu-brushed-metal';
+  const recess=track(new T.MeshStandardMaterial({color:0x384550,metalness:.43,roughness:.43}));
+  const cotton=track(new T.MeshStandardMaterial({color:0xfff8e8,roughness:.85}));
+  function solid(owner,shape,mat,x,y,z=0){
+    const m=new T.Mesh(track(shape),mat);
+    m.position.set(x,y,z);owner.add(m);return m;
+  }
+  function stem(g,y1,y2,r1,r2,mat=steel){
+    return solid(g,new T.CylinderGeometry(r2,r1,y2-y1,18),mat,0,(y1+y2)/2);
+  }
+  function knob(g,y,r,mat=steel){
+    return solid(g,new T.SphereGeometry(r,18,12),mat,0,y);
+  }
+  // The strip's successive oval sections follow the curved neck and the
+  // broadened grip. A shared spring joins both arms at the far end.
+  function strip(g,rows,side=1){
+    const v=[],faces=[],n=16;
+    for(let j=0;j<rows.length;j++){
+      const [y,x,w,h]=rows[j];
+      for(let i=0;i<n;i++){
+        const t=i*2*Math.PI/n,a=j*n+i,b=j*n+(i+1)%n;
+        v.push(side*x+w*Math.cos(t),y,h*Math.sin(t));
+        if(j)faces.push(a-n,a,b,b,b-n,a-n);
+      }
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(v,3));
+    geo.setIndex(faces);geo.computeVertexNormals();
+    return solid(g,geo,steel,0,0);
+  }
+  const forceps=make('forceps');
+  for(const side of [-1,1]){
+    const arm=new T.Group();
+    arm.position.y=3.56;forceps.add(arm);arms.push([side,arm]);
+    const rows=[[0,.022,.014,.016],[.065,.026,.025,.045],[.30,.05,.036,.057],
+      [.65,.118,.05,.082],[.88,.131,.054,.116],[1.16,.123,.051,.156],
+      [1.32,.119,.046,.164]];
+    for(let i=0;i<=56;i++){
+      const y=1.36+i*.023;
+      rows.push([y,.117-(y-1.36)*.014,i%2?.04:.053,.16]);
+    }
+    rows.push([2.76,.094,.047,.15],[3.16,.064,.047,.126],[3.48,.038,.038,.12],[3.56,.035,.035,.117]);
+    const leaf=strip(arm,rows,side);leaf.position.y=-3.56;
+  }
+  knob(forceps,3.56,.116).scale.set(.62,.86,1);
+  const scalpel=make('scalpel');
+  strip(scalpel,[[0,0,.004,.003],[.08,-.021,.046,.015],[.22,-.034,.102,.024],
+    [.42,-.01,.139,.027],[.71,.048,.107,.028],[.9,.05,.067,.027],[1,.022,.05,.024]]);
+  stem(scalpel,.88,1.19,.064,.088);
+  strip(scalpel,[[1.12,0,.077,.055],[1.27,0,.102,.074],[1.5,0,.119,.08],
+    [3.28,0,.151,.084],[3.58,0,.131,.078],[3.64,0,.095,.065],[3.69,0,.006,.01]]);
+  for(let i=0;i<10;i++){
+    const y=1.53+.08*i;
+    stem(scalpel,y,y+.027,.125,.125,recess).scale.z=.68;
+  }
+  const probe=make('probe');
+  stem(probe,.035,1.96,.028,.046);knob(probe,.034,.048);
+  stem(probe,1.96,2.19,.048,.092);stem(probe,2.19,3.55,.094,.089);
+  for(let i=0;i<14;i++)stem(probe,2.2+i*.058,2.216+i*.058,.097,.097,recess);
+  knob(probe,3.55,.09);
+  const swab=make('swab');knob(swab,.17,.114,cotton).scale.y=1.65;stem(swab,.28,3.2,.039,.051);
+  const pins=make('pins');stem(pins,0,1.89,.002,.026);knob(pins,1.89,.11,recess);
+  const retract=make('retractor');
+  strip(retract,[[0,0,.06,.008],[.065,.04,.086,.067],[.195,.08,.06,.085],[.26,.02,.053,.085],
+    [.33,-.04,.055,.07],[.45,-.057,.055,.064],[2.12,0,.066,.077],[2.25,0,.151,.085],
+    [3.48,0,.143,.08],[3.6,0,.008,.015]]);
+  const x=new T.Vector3(),y=new T.Vector3(),z=new T.Vector3(),eye=new T.Vector3(),basis=new T.Matrix4();
+  let last=null;
+  return {
+    hide(){set.visible=false;},
+    draw(name,state,visible){
+      const t=tools[name],p=name==='forceps'&&HU_forcepsPoint||state.point;
+      set.visible=!!(visible&&p&&t&&state.camera);
+      if(!set.visible)return;
+      if(last!==t){if(last)last.visible=false;last=t;t.visible=true;}
+      const cam=state.camera;cam.updateMatrixWorld();
+      const e=cam.matrixWorld.elements;
+      x.set(e[0],e[1],e[2]);z.set(e[4],e[5],e[6]);
+      eye.copy(cam.position).sub(p);
+      const distance=eye.length();
+      eye.normalize();
+      y.copy(eye).multiplyScalar(.97).addScaledVector(x,.86).addScaledVector(z,-.60);
+      if(state.normal&&state.normal.dot(eye)>0)y.addScaledVector(state.normal,.19);
+      y.normalize();x.crossVectors(y,eye).normalize();z.crossVectors(x,y).normalize();
+      basis.makeBasis(x,y,z);t.quaternion.setFromRotationMatrix(basis);
+      t.position.copy(p);
+      // Bound projected size in close-ups, leaving the target readable.
+      const unit=distance*2*Math.tan(cam.fov*Math.PI/360)/innerHeight;
+      t.scale.setScalar(T.MathUtils.clamp(unit*Math.min(innerWidth*.26,innerHeight*.26,200)/2.9,.26,1.95));
+      if(t===forceps){
+        const pressure=state.gripping?1:T.MathUtils.clamp(state.grip||0,0,1);
+        for(const [side,arm] of arms)arm.rotation.z=side*.043*(1-pressure);
+        t.rotateY(-.46);
+      }
     }
   };
 }

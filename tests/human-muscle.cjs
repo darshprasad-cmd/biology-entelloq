@@ -69,6 +69,23 @@ async function exercise(browser,width,height,touch){
       }
       const held=await read();
       assert.ok(held.pulling&&held.finite&&held.valid&&held.max-held.min>.01,JSON.stringify(held));
+      // The spring forceps should meet the on-screen grip even where the
+      // cursor has left the specimen. The shaft must project toward the eye.
+      const grip=await lab.evaluate(({m})=>{
+        let scene=m;
+        while(scene.parent)scene=scene.parent;
+        const forceps=scene.getObjectByName('Study forceps');
+        if(!forceps?.visible||!forceps.parent.visible)return null;
+        const p=forceps.getWorldPosition(m.position.clone());
+        const handle=forceps.localToWorld(p.clone().set(0,3.56,0));
+        const camera=window.__LAB.camera;
+        const forward=handle.distanceTo(camera.position)<p.distanceTo(camera.position);
+        const tip=p.clone().project(camera);
+        return {forward,x:(tip.x+1)*innerWidth/2,y:(1-tip.y)*innerHeight/2};
+      },original);
+      const panel=await frame.boundingBox();
+      assert.ok(grip?.forward&&Math.abs(grip.x+panel.x-x-travel)<4&&Math.abs(grip.y+panel.y-y)<4,
+        'Forceps misalignment '+JSON.stringify(grip));
       if(far&&process.env.HU_SCREENSHOTS){
         await nextFrame();
         await page.screenshot({path:process.env.HU_SCREENSHOTS+'/pull-'+width+'.png'});
