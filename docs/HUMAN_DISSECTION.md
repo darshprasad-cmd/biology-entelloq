@@ -1,8 +1,15 @@
 # Human studies in the Dissection Lab
 
-The hosted lab opens on its existing frog. Open the specimen picker and choose Human.
-The same desk is accessible directly at `/dissection/`. Select Layers for the six
-illustrations or all 24 preparations. The step number also opens a three-step
+Open **Human dissection** on the landing page, Explore or Virtual Labs. The
+hosted Biology route `/#lab/human` loads the desk in the immersive frame
+without preparing a frog first. Search supports the six study routes, with
+`/cage`, `/cavity`, `/heart`, `/kidney`, `/brain` and `/abdomen` appended
+to `/#lab/human`. Choosing another illustration updates that address.
+
+The original `/#lab` still opens on the frog. Its **Human anatomy** shortcut
+and the specimen picker both preserve the current attempt underneath.
+The standalone desk remains at `/dissection/`. Open Layers for the six
+illustrations or all 24 preparations. The step number opens a three-step
 sequence for the current region. The pointer guides printed on the six supplied
 illustrations are visual cues. Only the 3D controls operate on meshes.
 
@@ -16,6 +23,8 @@ tracking before mounting the new desk. Returning requires an origin- and
 source-checked message and restores the original picker.
 
 `src/human/index.html` and its local CSS and scripts implement the study desk.
+Small local 3D previews in `thumbs.js` keep the other five full illustrations
+off the network until selected. An incomplete image cannot accept an answer.
 `table.html` is the self-contained instrument source with vendored dependencies
 in its import map. Model packs and the two optional animal scans in `atlas/`
 are fetched on demand, from the same origin with digest verification.
@@ -24,6 +33,7 @@ are gzip files and must reach the application as binary data.
 
 Run the normal web build and staging checks, then serve `web-dist` over
 localhost. With Chrome and Playwright installed run
+`node tests/human-routes.cjs http://127.0.0.1:8742/` and
 `node tests/human-site.cjs http://127.0.0.1:8742/`, substituting the server
 port. This exercises the nested lab with a clean profile on desktop and phone
 viewports, including the 3D heart, the native dissection and return to the frog.

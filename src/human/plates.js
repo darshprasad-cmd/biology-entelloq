@@ -21,6 +21,14 @@ const artURL=key=>window.HU_art?.[key]||'art/'+key+'.png';
 const state={index:0,done:false,tool:'choose',zoom:1,x:0,y:0,lit:false};
 const field=$('field'),history=[],seen=new Set(),points=new Map(),mobile=matchMedia('(orientation:portrait),(max-width:630px) and (min-height:510px)');
 let drag=null,pair=null,frame=null,inflight=null,orbit=null,serial=0,timeout=0,flow=null,baseFit,drawn,tableOpen=false;
+let artState='loading',retained=null;
+const artNotice=document.createElement('div'),retry=document.createElement('button');
+artNotice.setAttribute('role','status');
+artNotice.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;text-align:center;max-width:80vw;width:max-content;color:var(--mint);font-size:15px';
+retry.type='button';retry.textContent='Retry illustration';
+retry.style.cssText='border:1px solid currentColor;padding:6px 14px;border-radius:14px';
+retry.onclick=()=>{loadArt(current().key);field.focus()};
+field.after(artNotice);
 const current=()=>steps[state.index],scene=()=>scenes[current().key];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pressed=(name,v)=>$(name).setAttribute('aria-pressed',v?'true':'false');
@@ -35,7 +43,8 @@ function place(){
   const dx=Math.max(0,sw*.5-w*.14),dy=Math.max(0,sh*.46-h*.14);
   state.x=clamp(state.x,-dx,dx);state.y=clamp(state.y,-dy,dy);
   Object.assign($('sheet').style,{width:sw+'px',height:sh+'px',left:(cx-mid*z+state.x)+'px',top:(cy-493*z+state.y)+'px'});
-  $('minus').disabled=!orbit&&state.zoom<=1;$('plus').disabled=!orbit&&state.zoom>=4;
+  $('minus').disabled=!orbit&&(artState!=='ready'||state.zoom<=1);
+  $('plus').disabled=!orbit&&(artState!=='ready'||state.zoom>=4);
 }
 function fit(){
   const w=field.clientWidth,h=field.clientHeight;
@@ -64,8 +73,45 @@ function light(){
 function stopFlow(){
   flow?.();flow=null;pressed('blood',false);$('blood').title='Blood flow';
 }
+function syncArt(){
+  const busy=artState!=='ready';
+  $('sheet').style.visibility=busy?'hidden':'';
+  artNotice.hidden=!!orbit||!busy;
+  field.setAttribute('aria-busy',String(!orbit&&artState==='loading'));
+  field.setAttribute('aria-disabled',String(!orbit&&busy));
+  for(const id of ['locate','blood','choose','move','advance'])$(id).disabled=busy;
+  fit();
+}
+function loadArt(key){
+  // A new SVG node prevents an earlier request from revealing the wrong
+  // illustration or enabling an answer while the next one is loading.
+  const image=document.createElementNS(svgNS,'image');
+  image.id='art';image.setAttribute('width','1672');image.setAttribute('height','941');
+  image.setAttribute('clip-path','url(#frame)');image.setAttribute('preserveAspectRatio','xMidYMid meet');
+  artState='loading';artNotice.textContent='Loading illustration…';
+  $('art').replaceWith(image);
+  syncArt();
+  image.addEventListener('load',()=>{
+    if(image!==$('art'))return;
+    artState='ready';syncArt();
+  },{once:true});
+  image.addEventListener('error',()=>{
+    if(image!==$('art'))return;
+    artState='error';artNotice.textContent='Illustration unavailable.';artNotice.append(retry);syncArt();
+  },{once:true});
+  image.setAttribute('href',artURL(key));
+}
 function paint(){
   const s=current(),p=scene();
+  if(window.HU_ready && $('sheet').dataset.study!==s.key && location.protocol!=='file:'){
+    if(window!==parent && query.get('embed')==='1')parent.postMessage({huPlate:s.key},location.origin);
+    else if(window===parent)window.history.replaceState(null,'','?plate='+s.key);
+  }
+  if(retained&&retained.key!==s.key)retained=null;
+  const resume=retained&&retained.study!==p.study;
+  $('operate').lastChild.textContent=resume?'Resume':'Dissect';
+  $('operate').title=resume?'Resume '+retained.name:'Open the 3D dissection table';
+  $('operate').setAttribute('aria-label',resume?'Resume '+retained.name:'Dissect');
   $('crumb').textContent=p.name;$('count').textContent='0'+s.num+' / 03';
   $('mode').textContent=orbit?'3D model':state.done?'✓ Identified':'';
   const options=$('steps');options.replaceChildren();
@@ -86,10 +132,10 @@ function paint(){
   field.setAttribute('aria-label',orbit?p.detail:s.hint+' Press Enter for guided selection.');
   if(drawn!==s.key){
     drawn=s.key;$('description').textContent=p.alt;$('aperture').setAttribute('d',p.clip);
-    $('art').setAttribute('href',artURL(s.key));
+    loadArt(s.key);
   }
   $('outlines').innerHTML=s.paths.map(path=>' <path d="'+path+'"/>').join('');
-  setTool(state.tool);light();fit();
+  setTool(state.tool);light();syncArt();
 }
 function closeOrbit(){
   orbit?.dispose();orbit=null;
@@ -131,7 +177,7 @@ function pairInfo(){
   return {d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2-rect.left,y:(a.y+b.y)/2-rect.top};
 }
 field.onpointerdown=e=>{
-  if(e.button!==0||orbit||points.size>1)return;
+  if(e.button!==0||orbit||artState!=='ready'||points.size>1)return;
   field.setPointerCapture(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(points.size>1){pair=pairInfo();drag=null;$('grip').setAttribute('visibility','hidden');$('tether').removeAttribute('d');return}
   const p=coords(e),hit=region(p),pan=state.tool==='move'||(!hit&&state.zoom>1);
@@ -167,7 +213,7 @@ field.onpointerup=e=>{
   finish();
 };
 field.addEventListener('wheel',e=>{
-  if(orbit)return;e.preventDefault();const b=field.getBoundingClientRect();
+  if(orbit||artState!=='ready')return;e.preventDefault();const b=field.getBoundingClientRect();
   zoom(Math.exp(-clamp(e.deltaY,-100,100)*.0026),e.clientX-b.left,e.clientY-b.top);
 },{passive:false});
 function library(){
@@ -175,12 +221,16 @@ function library(){
   for(const i of landmarks){
     const s=steps[i],p=scenes[s.key],card=document.createElement('button');
     card.dataset.plate=s.key;card.setAttribute('aria-current',String(s.key===current().key));
-    const [lo,hi]=p.bounds;
-    card.innerHTML=`<svg aria-hidden="true" viewBox="${lo} 68 ${hi-lo} 779" preserveAspectRatio="xMidYMid slice"><image width="1672" height="941" /></svg><b>${s.title}</b><small>${p.name} · 0${s.num} / 03 ${seen.has(i)?'✓':''}</small>`;
-    const thumb=card.querySelector('svg'),crop=document.createElementNS(svgNS,'clipPath');
-    crop.id='thumb-'+s.key;crop.innerHTML='<path d="'+p.clip+'"/>';thumb.prepend(crop);
-    card.querySelector('image').setAttribute('clip-path','url(#'+crop.id+')');
-    card.querySelector('image').setAttribute('href',artURL(s.key));
+    card.innerHTML=`<b>${p.card||s.title}</b><small>${p.card?s.title:p.name} · 0${s.num} / 03 ${seen.has(i)?'✓':''}</small>`;
+    // Keep the full illustration off the network until its card is selected.
+    const src=window.HU_thumbs?.[s.key];
+    if(src){
+      const thumb=document.createElementNS(svgNS,'svg'),image=document.createElementNS(svgNS,'image');
+      thumb.setAttribute('aria-hidden','true');thumb.setAttribute('viewBox','0 0 170 100');
+      image.setAttribute('width','170');image.setAttribute('height','100');
+      image.setAttribute('preserveAspectRatio','xMidYMid meet');image.setAttribute('href',src);
+      thumb.append(image);card.prepend(thumb);
+    }
     card.onclick=()=>{$('library').close();show(i);field.focus()};cards.append(card);
   }
   $('library').showModal();cards.querySelector('[aria-current=true]')?.focus();
@@ -204,28 +254,46 @@ function begin(){
   });
   return inflight;
 }
-async function open(kind,study=scene().study){
+async function open(kind,study){
   const n=++serial,key=current().key;
+  const keep=!study&&retained?.key===key&&(kind==='table'||(kind==='library'&&retained.study));
+  study??=keep?retained.study:scene().study;
   stopFlow();cancelGesture();status('Preparing the 3D model…',0);
   try{
     const studio=await begin();if(n!==serial)return;
-    await studio.prepare(study);if(n!==serial)return;
+    if(!keep)await studio.prepare(study);
+    if(n!==serial)return;
     status();closeOrbit();
     if(kind==='orbit'){
       orbit=studio.orbit($('orbit'),key,()=>{});
       paint();orbit.canvas.focus({preventScroll:true});status('Drag to rotate · Pinch or scroll to zoom');return;
     }
     tableOpen=true;$('table').hidden=false;$('desk').hidden=true;
-    studio.table(study,kind==='library');frame.focus();
-  }catch(e){console.warn(e.message);back();status('3D could not load. Check WebGL and your connection, then retry.',6500);}
+    if(keep&&studio.resume){
+      studio.resume();
+      if(kind==='library')allModels();
+    }else studio.table(study||scene().study,kind==='library');
+    frame.focus();
+  }catch(e){if(n!==serial)return;console.warn(e.message);back();status('3D could not load. Check WebGL and your connection, then retry.',6500);}
 }
 function back(){
+  if(tableOpen&&frame){
+    const study=frame.contentWindow.__LAB?.preparation;
+    const button=frame.contentDocument.getElementById(study?'huRegion':'specbtn');
+    const name=button?.innerText.trim().split('\n').pop()||'the dissection table';
+    retained={key:current().key,study,name};
+  }
   ++serial;frame?.contentWindow?.huStudio?.pause();tableOpen=false;$('table').hidden=true;$('desk').hidden=false;paint();field.focus();
+}
+function allModels(){
+  const doc=frame?.contentDocument,region=doc?.getElementById('huRegion');
+  const picker=region&&!region.hidden?region:doc?.getElementById('specbtn');
+  picker?.click();
 }
 function leave(){
   if(window!==parent&&location.origin!=='null'){parent.postMessage({huExit:true},location.origin);return}
   if(location.protocol==='file:'){open('table').then(()=>frame?.contentDocument?.getElementById('specbtn')?.click());return}
-  location.assign('../#lab');
+  location.assign('../#home');
 }
 $('home').onclick=leave;$('jump').onclick=$('layers').onclick=library;
 $('steps').onchange=e=>show(Number(e.target.value));
@@ -238,7 +306,7 @@ $('undo').onclick=()=>{
 $('model').onclick=()=>{if(orbit){++serial;closeOrbit();status();paint()}else open('orbit')};
 $('operate').onclick=()=>open('table');$('back').onclick=back;
 $('catalog').onclick=()=>{$('library').close();open('library')};
-$('all').onclick=()=>frame?.contentDocument?.getElementById('huRegion')?.click();
+$('all').onclick=allModels;
 $('move').onclick=()=>{setTool('move');status('Drag to pan. Select the pinch tool to resume the study.')};
 $('choose').onclick=()=>{setTool('choose');status(current().hint)};
 $('plus').onclick=()=>zoom(1.34);$('minus').onclick=()=>zoom(1/1.34);
@@ -259,18 +327,26 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();$('undo').click();return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if((e.target===field||e.target===document.body)&&['enter',' '].includes(k)&&!orbit){
-    e.preventDefault();if(state.done)advance();else if(state.lit)finish();else $('locate').click();return;
+    e.preventDefault();if(artState!=='ready')return;
+    if(state.done)advance();else if(state.lit)finish();else $('locate').click();return;
   }
   if(k==='l')library();else if(k==='r')$('reset').click();
   else if(k==='escape'&&orbit)$('model').click();
-  else if(!orbit){
+  else if(k==='escape'&&window!==parent)leave();
+  else if(!orbit&&artState==='ready'){
     if(['+','='].includes(k))zoom(1.3);else if(k==='-')zoom(1/1.3);
     else if(k.startsWith('arrow')){e.preventDefault();state.x+=(Number(k==='arrowright')-Number(k==='arrowleft'))*28;state.y+=(Number(k==='arrowdown')-Number(k==='arrowup'))*28;place();}
   }
 });
-$('art').addEventListener('error',()=>status('The illustration could not load. You can still open the 3D model.',0));
 new ResizeObserver(fit).observe(field);new ResizeObserver(fit).observe($('lesson'));
 const query=new URLSearchParams(location.search),key=query.get('plate')||location.hash.slice(1);
+if(location.protocol!=='file:'){
+  const picker=window!==parent&&query.get('embed')!=='1';
+  $('home').title=picker?'Back to specimens':'Back to Biology Entelloq';
+  $('home').setAttribute('aria-label',$('home').title);
+  $('home').querySelector('i').innerHTML=icon('back');
+  if(picker)$('home').querySelector('strong').textContent='Specimens';
+}
 const first=landmarks.find(i=>steps[i].key===key);
 show(first??0,false);window.HU_ready=true;
 addEventListener('DOMContentLoaded',()=>{
