@@ -80,30 +80,37 @@ body.immersed .hud.dim.rail{opacity:.25}
   box-shadow:0 0 0 8px rgba(4,7,10,.8)}
 .u-mark:focus-visible .ring{transform:scale(1.25)}
 .u-mark:focus-visible .nm{opacity:1;transform:none}
-.u-mark .ring{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--cy);flex:none;position:relative;
-  background:radial-gradient(circle,rgba(56,224,216,.35),transparent 70%);transition:transform .2s var(--ease)}
-.u-mark .ring::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(56,224,216,.35);
-  animation:mpulse 2.4s var(--ease) infinite}
-@keyframes mpulse{0%{transform:scale(.6);opacity:.8}100%{transform:scale(1.7);opacity:0}}
+.u-mark .ring{width:9px;height:9px;border-radius:50%;border:1.5px solid #e1fff8;
+  background:#098f81;box-shadow:0 0 0 2px #0822218a,0 1px 5px #051316;transition:transform .2s var(--ease)}
+.u-mark:is(.nearest,:focus-visible,.selected){z-index:1}
+.u-mark:is(.nearest,:focus-visible,.selected) .ring{box-shadow:0 0 0 3px #0a332edb,0 0 0 4px var(--em)}
 .u-mark .nm{position:absolute;left:28px;pointer-events:none;font-size:12px;font-weight:600;padding:4px 10px;border-radius:8px;background:var(--glass-2);
   backdrop-filter:blur(10px);border:1px solid var(--line);white-space:nowrap;opacity:0;transform:translateX(-4px);
   transition:opacity .2s,transform .2s var(--ease)}
-.u-mark:hover .nm{opacity:1;transform:none}
-.u-mark:hover .ring{transform:scale(1.25)}
+.u-mark.nearest .nm{opacity:1;transform:none}
+.u-mark.nearest .ring{transform:scale(1.25)}
 .u-mark.selected .nm{opacity:1;transform:none}
 .u-mark.selected .ring{border-color:var(--em);background:rgba(52,211,153,.5)}
-@media (prefers-reduced-motion:reduce){.u-mark .ring::after{animation:none}}
+
 body.u-keyboard .hud,body.u-keyboard .u-panel,body.u-keyboard .u-ai .answer{transition:none}
 
 /* Stable access to named model structures, including off-screen hotspots. */
-.u-explorer{left:26px;top:82px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 70px)}
+.u-explorer{left:26px;top:74px;display:flex;gap:5px;align-items:center}
+.u-explorer button{display:inline-flex;gap:7px;align-items:center;justify-content:center;min-width:44px}
+.u-explorer svg{width:18px;height:18px;flex-shrink:0}
+.u-explorer .icon{padding:0;width:44px}
+.u-explorer #uHelpToggle{font-size:18px}
+.u-explorer #uScaleSelect{width:160px;min-width:0}
+#uMarkersToggle[aria-pressed="false"] .slash{display:none}
+#uPause[aria-pressed="true"] .pause,#uPause[aria-pressed="false"] .play{display:none}
+.u-markers[hidden]{display:none}
 .u-explorer button,.u-explorer select,.u-parts button,.u-part-nav button{font:600 12px var(--sans);min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;color:var(--dim);background:var(--glass-2);cursor:pointer;touch-action:manipulation}
 .u-explorer button:active,.u-parts button:active,.u-part-nav button:active{transform:scale(.97)}
-.u-explorer select{max-width:205px;color:var(--ink)}
+.u-explorer select{max-width:205px;text-overflow:ellipsis;color:var(--ink)}
 .u-explorer button[aria-pressed="true"],.u-explorer button[aria-expanded="true"],.u-parts button[aria-current="true"]{color:var(--em);border-color:rgba(52,211,153,.55);background:rgba(13,39,30,.95)}
 .u-explorer button:disabled,.u-part-nav button:disabled{opacity:.45;cursor:default}
 .u-explorer button:focus-visible,.u-explorer select:focus-visible,.u-parts button:focus-visible,.u-part-nav button:focus-visible,.u-panel button:focus-visible{outline:2px solid var(--em);outline-offset:3px}
-.u-parts{position:fixed;left:26px;top:134px;z-index:13;width:310px;max-height:calc(100dvh - 240px);padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--glass-2);backdrop-filter:blur(20px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.u-parts{position:fixed;left:26px;top:calc(126px + env(safe-area-inset-top,0px));z-index:13;width:310px;max-height:calc(100dvh - 150px - env(safe-area-inset-top,0px));padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--glass-2);backdrop-filter:blur(20px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .u-parts[hidden],.u-panel[hidden]{display:none}
 .u-parts-head{position:sticky;top:0;z-index:1;background:var(--glass-2);display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:8px}
 .u-parts h2{margin:0;font-size:15px;line-height:1.4}
@@ -171,48 +178,97 @@ body.u-keyboard .hud,body.u-keyboard .u-panel,body.u-keyboard .u-ai .answer{tran
 .u-help .row:last-child{border:none}
 .u-help kbd{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);color:var(--ink)}
 
-@media (max-width:640px){
-  .u-explorer{left:16px;right:16px;top:90px;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-  .u-explorer button{padding:8px;font-size:11px}
-  .u-explorer select{width:100%;max-width:none;font-size:11px}
-  .u-parts{left:16px;right:16px;top:244px;width:auto;max-height:calc(100dvh - 265px);padding:14px}
-  .u-top{max-width:100vw;gap:8px}.u-brand{font-size:13px;gap:6px;flex-shrink:0}.u-brand svg{width:22px;height:22px}
-  .u-readout{min-width:0;margin-left:0;padding-left:9px}.u-readout .t{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.u-readout .s{font-size:9px;line-height:1.3}
-  .u-rail{display:none}
-  .u-panel{width:100%;height:70%;top:auto;bottom:0;border-left:none;border-top:1px solid var(--line);
-    transform:translateY(102%);border-radius:22px 22px 0 0}
-  .u-panel.open{transform:none}
-  .u-hint{font-size:11px;gap:12px;width:max-content;max-width:calc(100vw - 32px);text-align:center;bottom:24px}
+/* Keep controls in the margin. On phones the scale menu shares the brand
+   row, leaving one touch toolbar and an unobstructed projection below it. */
+:root{--ut:env(safe-area-inset-top,0px);--ub:env(safe-area-inset-bottom,0px);
+  --ul:env(safe-area-inset-left,0px);--ur:env(safe-area-inset-right,0px)}
+.u-top{padding:calc(21px + var(--ut)) 26px 16px calc(26px + var(--ul))}
+.u-scale{left:calc(26px + var(--ul));bottom:calc(82px + var(--ub))}
+.u-hint{bottom:calc(20px + var(--ub));width:max-content;max-width:calc(100vw - 32px)}
+.u-rail{right:calc(20px + var(--ur))}
+.u-help{padding:var(--ut) var(--ur) var(--ub) var(--ul)}
+.u-panel{padding:calc(28px + var(--ut)) calc(26px + var(--ur)) calc(28px + var(--ub)) calc(26px + var(--ul))}
+.u-explorer{left:calc(26px + var(--ul));top:calc(68px + var(--ut))}
+.u-parts{left:calc(26px + var(--ul))}
+@media(min-width:1060px){
+  .u-explorer{left:auto;right:calc(26px + var(--ur));top:calc(16px + var(--ut))}
+  .u-parts{top:calc(82px + var(--ut));max-height:calc(100dvh - 108px - var(--ut) - var(--ub))}
+}
+@media(max-width:1059px){
+  .u-explorer button,.u-explorer select{padding:6px;font-size:12px}
   .u-hint>span:not(:first-child){display:none}
-  .u-scale .note{max-width:230px}
-  .u-top{padding:16px}
+  .u-hint{font-size:11px;text-align:center}
+  .u-scale .note{max-width:218px}
 }
-
-/* Notched phones. The page already ships viewport-fit=cover, so env() carries the
-   real insets; without this the HUD sits under the notch in landscape and under the
-   home indicator at the bottom. It comes last — after the phone media query — so it
-   wins over both, and sits behind @supports so a browser with no env() keeps the
-   plain values above. The marker layer is deliberately untouched: it is positioned
-   from the 3D projection and has to stay welded to the canvas. */
-@supports (padding:env(safe-area-inset-top)){
-  .u-top{padding:calc(22px + env(safe-area-inset-top)) 26px 22px calc(26px + env(safe-area-inset-left))}
-  .u-scale{left:calc(26px + env(safe-area-inset-left));bottom:calc(88px + env(safe-area-inset-bottom))}
-  .u-hint{bottom:calc(24px + env(safe-area-inset-bottom))}
-  .u-rail{right:calc(20px + env(safe-area-inset-right))}
-  .u-help{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-  .u-panel{padding:calc(28px + env(safe-area-inset-top)) calc(26px + env(safe-area-inset-right))
-    calc(28px + env(safe-area-inset-bottom)) calc(26px + env(safe-area-inset-left))}
-  .u-explorer{left:calc(26px + env(safe-area-inset-left));top:calc(82px + env(safe-area-inset-top))}
-  @media (max-width:640px){
-    .u-top{padding:calc(16px + env(safe-area-inset-top)) 16px 16px calc(16px + env(safe-area-inset-left))}
-    /* on a phone the panel is a bottom sheet — nothing above it to clear */
-    .u-panel{padding-top:28px}
-    .u-explorer{left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right));top:calc(90px + env(safe-area-inset-top))}
-    .u-parts{top:calc(244px + env(safe-area-inset-top));max-height:calc(100dvh - 265px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-    .u-scale{bottom:calc(144px + env(safe-area-inset-bottom))}
-  }
+@media (max-width:640px), (max-height:500px) and (max-width:1059px){
+  .u-top{padding:calc(16px + var(--ut)) 0 0 calc(12px + var(--ul))}
+  .u-brand{font-size:13px;gap:5px}.u-brand svg{width:21px;height:21px}
+  .u-readout,.u-rail{display:none}
+  .u-explorer{left:calc(12px + var(--ul));right:calc(12px + var(--ur));top:calc(57px + var(--ut));
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) repeat(4,44px);gap:4px}
+  .u-explorer button{padding:2px;font-size:11.5px}
+  .u-explorer #uScaleSelect{position:absolute;right:0;top:-51px;width:min(53%,calc(100% - 137px));font-size:12px}
+  .u-parts{left:calc(12px + var(--ul));right:calc(12px + var(--ur));top:calc(110px + var(--ut));width:auto;
+    max-height:calc(100dvh - 125px - var(--ut) - var(--ub));padding:14px}
+  .u-scale{left:calc(16px + var(--ul));bottom:calc(136px + var(--ub))}
+  .u-scale .note{max-width:min(340px,90vw);line-height:1.35;margin-top:6px}
+  .u-scale .lbl{display:inline-block;margin:0 0 0 9px;letter-spacing:.09em}
+  .u-scale .num{display:inline-block;font-size:22px}
+  .u-hint{gap:8px;padding:8px 12px}
 }
-@media(max-height:500px) and (min-width:641px){.u-explorer{top:68px}.u-parts{top:118px;max-height:calc(100dvh - 135px)}.u-panel{padding-top:25px}.u-part-nav{margin-bottom:12px}}
+@media(max-width:640px){
+  .u-panel{width:100%;height:70%;top:auto;bottom:0;border-left:none;border-top:1px solid var(--line);
+    transform:translateY(102%);border-radius:22px 22px 0 0;padding-top:28px}
+  .u-panel.open{transform:none}
+}
+@media(max-width:369px){
+  .u-explorer{left:calc(6px + var(--ul));right:calc(6px + var(--ur));gap:2px}
+  .u-explorer button{font-size:11px;line-height:1.1}
+}
+@media(max-height:740px) and (max-width:640px){
+  .u-scale{bottom:calc(128px + var(--ub))}
+  .u-scale .note{font-size:10px;line-height:1.25}
+}
+@media(max-height:500px){
+  .u-scale{bottom:calc(70px + var(--ub))}
+  .u-scale .note{max-width:160px;font-size:10px}
+  .u-scale .lbl{display:block;margin:4px 0 0;font-size:9px}
+  .u-explorer{max-width:350px}
+  .u-hint{display:none}
+  .u-panel{padding-top:25px}.u-part-nav{margin-bottom:12px}
+  .u-rail{display:none}
+}
+/* The Biology launcher owns the top right Exit button, outside this frame.
+   Keep both the toolbar and the sticky close buttons clear of that corner. */
+@media(min-width:1060px){
+  .u-embedded .u-explorer{right:calc(100px + var(--ur))}
+}
+@media(min-width:641px){
+  .u-embedded .u-panel{top:calc(66px + var(--ut));height:calc(100% - 66px - var(--ut));padding-top:18px}
+}
+@media(min-width:540px) and (max-width:640px) and (max-height:500px){
+  .u-explorer{max-width:304px;gap:2px}
+}
+/* The shared Entelloq switcher sits above the phone navigation area. */
+@media(min-width:540px) and (max-width:760px) and (max-height:500px){
+  .u-scale{left:calc(128px + var(--ul));bottom:calc(44px + var(--ub));max-width:166px}
+}
+@media(min-width:641px) and (max-width:760px) and (min-height:501px){
+  .u-scale{bottom:calc(132px + var(--ub))}
+}
+@media(max-width:640px) and (min-height:501px), (max-width:539px){
+  .u-embedded .u-explorer{top:calc(67px + var(--ut))}
+  .u-embedded .u-explorer #uScaleSelect{right:84px;top:-54px;width:calc(100% - 219px)}
+  .u-embedded .u-top{padding-top:calc(23px + var(--ut))}
+  .u-embedded .u-parts{top:calc(118px + var(--ut));max-height:calc(100dvh - 132px - var(--ut) - var(--ub))}
+  .u-embedded .u-help .box{max-height:calc(100dvh - 144px - var(--ut) - var(--ub))}
+}
+@media(max-width:379px){
+  .u-embedded .u-brand span{display:none}
+  .u-embedded .u-brand{width:44px;height:44px;justify-content:center}
+  .u-embedded .u-top{padding:calc(13px + var(--ut)) 0 0 calc(6px + var(--ul))}
+  .u-embedded .u-explorer #uScaleSelect{width:calc(100% - 140px)}
+}
 @media (prefers-reduced-motion:reduce){
   .hud,.u-panel,.u-ai .answer,.u-rail button,.u-rail button .rl,.u-rail button .rd,.u-mark .ring,.u-mark .nm{transition:none}
 }
@@ -240,6 +296,7 @@ function universeSubpartsFor(data, stageKey) {
 function buildUniverseUI(core) {
   const data = UNI_DATA;
   const style = document.createElement('style'); style.textContent = UI_CSS; document.head.appendChild(style);
+  document.body.classList.toggle('u-embedded', window.parent !== window);
   addEventListener('keydown', () => document.body.classList.add('u-keyboard'));
   addEventListener('pointerdown', () => document.body.classList.remove('u-keyboard'));
 
@@ -257,7 +314,7 @@ function buildUniverseUI(core) {
 
   // ── scale number, bottom-left ────────────────────────────────────────────
   const scale = el('div', 'hud u-scale dim');
-  scale.innerHTML = `<div class="num" id="uSize">~10²⁶ m</div><div class="lbl" id="uScaleLbl">the universe</div><div class="note">Approximate scale · illustrative models.<br>Colours and motion aid understanding; zoom transitions are not to scale.</div>`;
+  scale.innerHTML = `<div class="num" id="uSize">~10²⁶ m</div><div class="lbl" id="uScaleLbl">the universe</div><div class="note">Illustrative models · approximate sizes.<br>Zoom transitions are not to scale.</div>`;
   document.body.appendChild(scale);
 
   // ── hint ─────────────────────────────────────────────────────────────────
@@ -279,16 +336,59 @@ function buildUniverseUI(core) {
   // ── markers layer ────────────────────────────────────────────────────────
   const markers = el('div', 'u-markers'); document.body.appendChild(markers);
   const markEls = new Map();   // id -> element
+  // Adjacent structures can share part of their touch area. Pick the closest
+  // visible dot instead of whichever button happens to be last in DOM order.
+  const projections = new WeakMap();
+  function nearestMarker(e) {
+    let best = e.target.closest('.u-mark'), distance = Infinity;
+    if (e.type === 'click' && e.detail === 0) return best; // native keyboard activation
+    for (const button of markEls.values()) {
+      const spot = projections.get(button);
+      const d = (spot.x - e.clientX) ** 2 + (spot.y - e.clientY) ** 2;
+      if (d < distance) { best = button; distance = d; }
+    }
+    return best;
+  }
+  let hover;
+  function highlight(button) {
+    if (button === hover) return;
+    hover?.classList.remove('nearest');
+    hover = button;
+    hover?.classList.add('nearest');
+  }
+  markers.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'touch') highlight(nearestMarker(e));
+  });
+  markers.addEventListener('pointerleave', () => highlight(null));
+  markers.addEventListener('click', e => {
+    const button = nearestMarker(e);
+    const spot = projections.get(button);
+    if (!spot) return;
+    button.focus({ preventScroll: true });
+    openPanel(spot.meta, spot.stage);
+  });
 
   // Stable keyboard/touch entry: projection is not the inventory of a model.
   const explorer = el('div', 'hud u-explorer');
   explorer.setAttribute('role', 'group'); explorer.setAttribute('aria-label', 'Explore this scale');
-  explorer.innerHTML = '<button type="button" id="uPartsToggle" aria-expanded="false" aria-controls="uParts">Subparts</button>'
+  const icon = path => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>';
+  explorer.innerHTML = '<select id="uScaleSelect" aria-label="Choose a scale"></select>'
+    + '<button type="button" id="uPartsToggle" aria-expanded="false" aria-controls="uParts">Subparts</button>'
     + '<button type="button" id="uInspect" aria-pressed="false">Inspect 3D</button>'
-    + '<button type="button" id="uPause" aria-pressed="false">Pause motion</button>'
-    + '<button type="button" id="uResetView">Reset view</button>'
-    + '<select id="uScaleSelect" aria-label="Choose a scale"></select>'
-    + '<button type="button" id="uHelpToggle" aria-haspopup="dialog" aria-controls="uHelp">Help</button>';
+    + '<button type="button" id="uMarkersToggle" class="icon" aria-label="Hide markers" title="Hide markers" aria-pressed="false">'
+    + icon('<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/>') + '</button>'
+    + '<button type="button" id="uPause" class="icon" aria-pressed="false">'
+    + icon('<path class="pause" d="M8 5v14M16 5v14" stroke-width="3"/><path class="play" d="M6 4l13 8-13 8z"/>') + '</button>'
+    + '<button type="button" id="uResetView" class="icon" aria-label="Reset view" title="Reset view">'
+    + icon('<path d="M4 4v6h6M4 10a8 8 0 1 1 .9 6"/>') + '</button>'
+    + '<button type="button" id="uHelpToggle" class="icon" aria-label="Help" title="Help" aria-haspopup="dialog" aria-controls="uHelp">?</button>';
+  const markerBtn = explorer.querySelector('#uMarkersToggle');
+  markerBtn.addEventListener('click', () => {
+    markers.hidden = !markers.hidden;
+    markerBtn.setAttribute('aria-pressed', String(markers.hidden));
+    markerBtn.title = markers.hidden ? 'Show markers' : 'Hide markers';
+    markerBtn.setAttribute('aria-label', markerBtn.title);
+  });
   document.body.appendChild(explorer);
   const partsToggle = explorer.querySelector('#uPartsToggle'), inspectBtn = explorer.querySelector('#uInspect');
   const pauseBtn = explorer.querySelector('#uPause'), resetBtn = explorer.querySelector('#uResetView');
@@ -301,11 +401,10 @@ function buildUniverseUI(core) {
     resetBtn.disabled = typeof core.resetView !== 'function';
     const inspecting = core.viewMode === 'orbit';
     inspectBtn.setAttribute('aria-pressed', String(inspecting));
-    inspectBtn.textContent = inspecting ? 'Exit 3D inspect' : 'Inspect 3D';
+    inspectBtn.textContent = inspecting ? 'Exit 3D' : 'Inspect 3D';
     inspectBtn.title = inspecting ? 'Drag rotates; wheel/pinch adjusts inspection zoom. Exit to travel through scales.' : 'Inspect this model without changing scale';
     pauseBtn.setAttribute('aria-pressed', String(!!core.paused));
-    pauseBtn.textContent = core.paused ? 'Resume motion' : 'Pause motion';
-    if (core.reducedMotion) pauseBtn.textContent = 'Motion off';
+    pauseBtn.setAttribute('aria-label', core.reducedMotion ? 'Motion off' : core.paused ? 'Resume motion' : 'Pause motion');
     pauseBtn.title = core.reducedMotion ? 'Reduced motion keeps automatic animation off; manual inspection remains available.' : 'Pause or resume illustrative scene motion. Inspection mode always freezes it.';
     hint.innerHTML = inspecting
       ? '<span><b>Inspect</b> · drag / arrows rotate · wheel / pinch / + − zoom</span><span>Scene motion frozen · exit to travel</span><span><kbd>?</kbd> shortcuts</span>'
@@ -502,13 +601,15 @@ function buildUniverseUI(core) {
   const help = el('div', 'u-help'); help.id = 'uHelp';
   help.setAttribute('role', 'dialog'); help.setAttribute('aria-modal', 'true'); help.setAttribute('aria-labelledby', 'uHelpTitle');
   help.innerHTML = `<div class="box"><div class="u-help-head"><h3 id="uHelpTitle">Navigate the Biology Universe</h3><button class="u-help-close" type="button" aria-label="Close help">×</button></div><div class="u-help-body">
+    <div class="row"><span>Colours and motion are illustrative. Sizes are approximate and zoom transitions are not to scale.</span></div>
     <div class="row"><span>Travel through scales</span><span><kbd>scroll</kbd> · <kbd>drag</kbd> · <kbd>↑</kbd><kbd>↓</kbd></span></div>
     <div class="row"><span>Inspect 3D (motion frozen)</span><span>Drag / arrows rotate</span></div>
     <div class="row"><span>Inspection zoom</span><span>Wheel / pinch / <kbd>+</kbd><kbd>−</kbd></span></div>
-    <div class="row"><span>Return to scale travel</span><span>Exit 3D inspect</span></div>
+    <div class="row"><span>Return to scale travel</span><span>Exit 3D</span></div>
     <div class="row"><span>Jump to a scale</span><span><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd></span></div>
     <div class="row"><span>To the universe / the atom</span><span><kbd>Home</kbd> · <kbd>End</kbd></span></div>
     <div class="row"><span>Explore an object</span><span>Subparts list · or a marker</span></div>
+    <div class="row"><span>Hide or show markers</span><span>Eye button</span></div>
     <div class="row"><span>Move through subparts</span><span><kbd>↑</kbd><kbd>↓</kbd> · <kbd>Enter</kbd></span></div>
     <div class="row"><span>Close panel · this help</span><span>× button · <kbd>Esc</kbd></span></div></div></div>`;
   document.body.appendChild(help);
@@ -583,14 +684,11 @@ function buildUniverseUI(core) {
         m.type = 'button';
         m.setAttribute('aria-label', nm ? `Explore ${nm}` : 'Explore this hotspot');
         m.innerHTML = `<span class="ring"></span><span class="nm">${nm}</span>`;
-        m.addEventListener('click', () => openPanel(s.meta, s.stage));
         markers.appendChild(m); markEls.set(s.id, m);
       }
-      // The inline transform overrides the sheet's translate(-50%,-50%), so the
-      // centring has to be baked in here: -7px puts the 14px ring's centre on the
-      // projected x, and -50% of the marker's own height puts the row's centre —
-      // and so the ring's — on the projected y.
-      m.style.transform = `translate(calc(${s.x}px - 7px), calc(${s.y}px - 50%))`;
+      projections.set(m, s);
+      // Centre the whole touch target, including the padding around its dot.
+      m.style.transform = `translate(calc(${s.x}px - 50%), calc(${s.y}px - 50%))`;
       m.style.opacity = String(Math.max(0, s.fade));
       const isSelected = !!selected && selected.stage === s.stage && (selected.meta === s.meta || selected.meta.name === s.meta?.name);
       m.classList.toggle('selected', isSelected);

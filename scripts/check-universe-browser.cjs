@@ -18,7 +18,9 @@ const report = { errors: [], stages: [], limitations: 'Software-rendered browser
     await context.route('https://unpkg.com/**', route => route.abort());
     const page = await context.newPage();
     page.on('pageerror', error => report.errors.push(error.message));
-    page.on('console', message => { if (message.text().includes('stage failed:')) report.errors.push(message.text()); });
+    page.on('console', message => {
+      if (/stage failed:|THREE\.WebGLProgram: Shader Error|VALIDATE_STATUS false/.test(message.text())) report.errors.push(message.text());
+    });
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     const served = await (await page.request.get(url)).body();
     assert.ok(served.equals(fs.readFileSync(path.join(root, 'universe.html'))), 'browser preview serves the current artifact');
@@ -98,6 +100,7 @@ const report = { errors: [], stages: [], limitations: 'Software-rendered browser
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       }
       report.mobileStages = [];
+      report.markerChecks = 0;
       for (const key of keys) {
         await page.evaluate(key => {
           const c=window.__UNI, i=window.__UNI_ORDER.indexOf(key);
@@ -105,12 +108,37 @@ const report = { errors: [], stages: [], limitations: 'Software-rendered browser
         },key);
         await page.screenshot({path:path.join(output,key+'-390.png')});
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,key+' phone overflow');
+        const checked = await page.evaluate(() => {
+          const buttons = [...document.querySelectorAll('.u-mark')];
+          for (const button of buttons) {
+            const box = button.getBoundingClientRect(), x = box.x + box.width/2, y = box.y + box.height/2;
+            const hit = document.elementFromPoint(x,y);
+            const name = button.querySelector('.nm').textContent;
+            if (!hit?.closest('.u-mark')) throw Error('Obstructed marker: '+name);
+            hit.dispatchEvent(new MouseEvent('click', {bubbles:true, detail:1, clientX:Math.round(x), clientY:Math.round(y)}));
+            const title = document.querySelector('#uPanelTitle')?.textContent;
+            if (title !== name) throw Error(name+' opened '+title);
+            document.querySelector('.u-panel .close').click();
+          }
+          return buttons.length;
+        });
+        report.markerChecks += checked;
         report.mobileStages.push(key);
       }
       await page.keyboard.press('8');
+      const markers = page.locator('.u-markers');
+      const toggle = page.locator('#uMarkersToggle');
+      await toggle.click();
+      assert.equal(await markers.isVisible(), false, 'clean model view hides all projected markers');
+      await page.locator('#uPartsToggle').click();
+      assert.equal(await page.locator('.u-parts-list [data-part]').count(), 15, 'hidden dots do not hide structures');
+      await page.locator('.u-parts-close').click();
+      await toggle.click();
+      assert.equal(await markers.isVisible(), true, 'markers can be restored');
+      await toggle.blur();
       const touch = await context.newCDPSession(page);
       const start = await page.evaluate(() => window.__UNI.pos);
-      // Use empty canvas below the model: mobile controls occupy the top 232px.
+      // Use empty canvas below the model to avoid overlapping projected markers.
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 140, y: 690, id: 1 }, { x: 240, y: 690, id: 2 }] });
       await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 100, y: 690, id: 1 }, { x: 280, y: 690, id: 2 }] });
       const pinched = await page.evaluate(() => window.__UNI.pos);

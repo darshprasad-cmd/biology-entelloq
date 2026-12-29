@@ -136,11 +136,26 @@ function bootUniverse(mount) {
   // Guard against a zero-size viewport at construction (hidden tab / snapshot):
   // aspect = 0/0 = NaN poisons the projection matrix and nothing would render.
   const vw = () => Math.max(1, innerWidth), vh = () => Math.max(1, innerHeight);
-  // Preserve horizontal subject framing on narrow phones instead of cropping
-  // most of a cell or planet. The camera stays inside the authored sky shells.
-  const fieldOfView = () => 2 * Math.atan(Math.tan(25 * Math.PI / 180) / Math.min(1, vw() / vh())) * 180 / Math.PI;
+  // Fit the resting model between the controls and scale information. Manual
+  // inspection can still use the full zoom range. Re-evaluate on orientation change.
+  const sideLayout = () => vw() >= 540 && vw() < 1060 && vh() <= 500;
+  const sideOffset = () => vw() <= 640 ? 145 : 174;
+  const fieldOfView = () => {
+    const w = vw(), h = vh();
+    const margin = w <= 640 ? 154 : (w < 1060 ? 118 : 70);
+    const fit = sideLayout() ? Math.min(w - 2 * sideOffset() - 44, h * .89)
+      : Math.min(w * .975, Math.max(h * .45, h - 2 * margin));
+    return 2 * Math.atan(Math.tan(25 * Math.PI / 180) * h / fit) * 180 / Math.PI;
+  };
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(fieldOfView(), vw() / vh(), 0.001, 100);
+  // The fixed product switcher and model notes reserve more room below the
+  // projection on portrait phones. The projection matrix also drives markers.
+  function frameViewport() {
+    const shift = vw() <= 640 && vh() > 500 ? Math.min(48, vh()*.065) : 0;
+    camera.setViewOffset(vw(), vh(), sideLayout() ? -sideOffset() : 0, shift, vw(), vh());
+  }
+  frameViewport();
   camera.position.set(0, 0, UNI_CAM_Z);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -265,7 +280,7 @@ function bootUniverse(mount) {
   motion.addEventListener?.('change', motionChanged);
 
   function relayout() {
-    camera.aspect = vw() / vh(); camera.fov = fieldOfView(); camera.updateProjectionMatrix();
+    camera.aspect = vw() / vh(); camera.fov = fieldOfView(); frameViewport();
     renderer.setSize(vw(), vh());
     if (composer) composer.setSize(vw(), vh());
   }
@@ -356,6 +371,7 @@ function bootUniverse(mount) {
       const fade = 1 - KIT.smoothstep(UNI_FADE0, UNI_BAND, Math.abs(d));
       for (const h of st.hotspots) {
         const wp = h.get(_p);                    // hotspot fills _p with world pos
+        if (h.visible && !h.visible(wp, camera)) continue;
         _p.project(camera);
         if (_p.z > 1) continue;                  // behind camera
         out.push({
