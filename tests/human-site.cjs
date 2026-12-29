@@ -81,6 +81,24 @@ async function check(browser, width, height) {
     assert.equal(await native.evaluate(() => window.__LAB.preparation),'thorax');
     assert.ok(await desk.locator('#desk').isHidden());
     assert.match(await native.locator('#objtxt').innerText(), /lungs/i);
+    // Check that the hand controls can be reached without starting the camera.
+    const shortcut = native.locator('#huHands');
+    assert.equal(await shortcut.isVisible(),mobile);
+    if (mobile) {
+      await press(shortcut);
+      assert.equal(await native.evaluate(() => document.activeElement.id),'handbtn');
+      assert.match(await native.locator('#handstat').textContent(),/camera off/i);
+      assert.ok(await native.locator('#labfeatures').isHidden());
+      assert.ok((await shortcut.boundingBox()).height >= 44);
+      await page.keyboard.press('Escape');
+      assert.equal(await native.evaluate(() => document.activeElement.id),'huHands');
+      assert.ok(await native.locator('#handbtn').isHidden());
+      await press(native.locator('#consolebtn'));
+    }
+    const hands = native.getByRole('button',{name:'Use my hands',exact:true});
+    await hands.click({trial:true});
+    assert.match(await native.locator('#handstat').textContent(),/camera off/i);
+    if (mobile) await press(native.locator('#consoleclose'));
     await press(native.locator('#dock [data-tool="probe"]'));
     await press(native.locator('#huLocate'));
     const marker = native.locator('#huMarker');
@@ -92,6 +110,32 @@ async function check(browser, width, height) {
     const thorax = await native.evaluateHandle(() => window.__LAB.dissection);
     const objective = await native.locator('#objtxt').innerText();
     assert.match(objective,/pericardium/i);
+    // The toolbar lives one frame above the picker. Closing a panel must not
+    // send Tab back into the instrument controls or lose the current attempt.
+    const verifyReturn = async (opener, next) => {
+      await desk.locator('#'+opener+':focus-visible').waitFor({timeout:5000});
+      await page.keyboard.press('Tab');
+      await desk.locator('#'+next+':focus').waitFor({timeout:5000});
+      assert.equal(await native.locator('#objtxt').innerText(),objective);
+    };
+    await native.locator('#huRegion').press('Enter');
+    await native.locator('#featureclose').press('Escape');
+    await native.locator('#huRegion:focus').waitFor({timeout:5000});
+    for (const key of ['Escape','Enter']) {
+      await desk.locator('#all').press('Enter');
+      await native.locator('#featureclose').press(key);
+      await verifyReturn('all','back');
+      await desk.locator('#all').press('Enter');
+      await native.locator('[data-choice="about"]').press('Enter');
+      await native.locator('#huCredits[open] button').press(key);
+      await verifyReturn('all','back');
+      await page.keyboard.press('Enter');
+      await desk.locator('#desk').waitFor();
+      if (key === 'Escape') await page.keyboard.press(key);
+      else await desk.locator('#home').press(key);
+      await verifyReturn('back','exit');
+    }
+    log('Models, notes and Atlas return to the opener and preserve Tab order');
     await press(desk.locator('#back'));
     await desk.locator('#desk').waitFor();
     await desk.locator('#art[href*="cavity"]').waitFor({state:'attached'});
@@ -99,6 +143,7 @@ async function check(browser, width, height) {
     assert.match(await desk.locator('#operate').innerText(),/resume/i);
     await press(desk.locator('#operate'));
     await desk.locator('#nativeLab:not([inert])').waitFor();
+    await desk.locator('#back:focus').waitFor({timeout:5000});
     assert.ok(await thorax.evaluate(value => !!value && value === window.__LAB.dissection));
     assert.equal(await native.locator('#objtxt').innerText(),objective);
     assert.equal(await native.evaluate(() => window.__LAB.task?.target),'thorax-pericardium');

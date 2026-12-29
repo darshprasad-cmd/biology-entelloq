@@ -181,7 +181,14 @@ body.hu-lab.bioq-phone #eqx-fab{width:40px;min-width:40px;max-width:40px;padding
 body.hu-lab.bioq-phone #eqx-fab span{display:none}
 body.hu-lab.bioq-phone #huRegion{left:calc(var(--pl) + 47px);max-width:calc(100vw - 267px)}
 body.hu-lab.bioq-phone #railfoot{padding:4px;justify-content:stretch}
-body.hu-lab.bioq-phone #railfoot button{flex:1;min-height:40px;align-items:center;justify-content:center}
+body.hu-lab.bioq-phone #railfoot button{flex:1;min-height:44px;min-width:0;padding-inline:3px;align-items:center;justify-content:center;letter-spacing:.05em}
+body.hu-lab #railfoot #huHands{min-height:44px;color:var(--em);border-color:rgba(52,211,153,.46)}
+body.hu-lab #railfoot #huHands.stopping{color:#ffb4a1;border-color:#d58371}
+body.hu-lab #huHands:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+body.hu-lab #drawer.hands-only #drawbody{padding:0;border:none}
+body.hu-lab #drawer.hands-only #drawbody>:not(#hand){display:none}
+body.hu-lab #drawer.hands-only #hand .hcount{display:none}
+body.hu-lab #railfoot:has(#huHands) #consolebtn{min-height:44px}
 body.hu-lab.bioq-phone #railfoot button.mobonly{display:flex}
 body.hu-lab.bioq-phone #drawbody{max-height:48svh}
 body.hu-lab.bioq-phone #drawbody #bioq-ai-launch{position:static;min-height:44px}
@@ -197,7 +204,7 @@ body.hu-lab.bioq-phone #rail #struct{padding:7px 13px 10px}
 body.hu-lab.bioq-phone #rail #struct .acts{margin-top:6px}
 body.hu-lab.bioq-phone #rail #struct .act{min-height:32px;flex:1;justify-content:center}
 @media(max-height:520px){
- body.hu-lab.bioq-phone #rail{left:auto;width:38vw;right:var(--pr);bottom:var(--above-dock)}
+ body.hu-lab.bioq-phone #rail{left:auto;width:max(242px,38vw);right:var(--pr);bottom:var(--above-dock)}
  body.hu-lab.bioq-phone #rail:has(.open){width:min(430px,75vw)}
  body.hu-lab.bioq-phone #obj{right:auto;max-width:33vw}
  body.hu-lab.bioq-phone #railfoot button{padding:6px 3px}
@@ -31674,7 +31681,10 @@ function buildShell(root) {
   }
   function showFeatureChoices(options = {}) {
     HU_clearShelf();
-    rememberFocus(features);
+    // An outer tray button lives in the parent document. Saving the inner
+    // activeElement would remember an unrelated control or the frame body.
+    if (options.opener) openers.set(features, options.opener);
+    else rememberFocus(features);
     showingModes = false;
     features.querySelector('#featuretitle').textContent = options.title || 'Study modes';
     features.querySelector('#featurenote').textContent = options.note || 'Choose a mode to continue.';
@@ -31751,15 +31761,18 @@ function buildShell(root) {
   const bloodChip = el(`<button class="bchip" data-k="2"><i></i><span>Blood · Moderate</span></button>`);
   const xrBtn = el(`<button class="minibtn vr">Enter VR</button>`);
   const drawBtn = el(`<button id="consolebtn" class="minibtn" type="button" aria-controls="drawbody" aria-expanded="false">Console</button>`);
+  const handShortcut = el(`<button id="huHands" class="minibtn" type="button" aria-controls="hand" aria-label="Hands — open camera controls">Hands</button>`);
   xrBtn.style.display = 'none';
   [bloodChip, xrBtn, drawBtn].forEach((b) => railFoot.appendChild(b));
 
   let bleedIdx = 2, level = 'alevel', imgMode = 'off';
   let activeCase = null, caseCb = null, askCb = null, keyRows = SHELL_KEYMAP_DEF;
 
-  function setDrawer(open) {
+  function setDrawer(open, handsOnly = false) {
     const wasOpen = drawer.classList.contains('open');
-    if (open && !wasOpen) rememberFocus(drawer);
+    if (open && handsOnly) openers.set(drawer, handShortcut);
+    else if (open && !wasOpen) rememberFocus(drawer);
+    drawer.classList.toggle('hands-only', !!open && handsOnly);
     drawer.classList.toggle('open', !!open);
     drawBtn.classList.toggle('on', !!open);
     drawBtn.textContent = open ? 'Close' : 'Console';
@@ -31767,6 +31780,14 @@ function buildShell(root) {
     if (!open && wasOpen) restoreFocus(drawer, drawBtn);
   }
   drawBtn.onclick = () => setDrawer(!drawer.classList.contains('open'));
+  // On small trays the camera panel lives inside Console. Reveal the existing
+  // opt-in without starting the camera. Stop stays reachable with Console shut.
+  handShortcut.onclick = () => {
+    if (handOn) { handBtn.click(); return; }
+    setDrawer(true, true);
+    handBtn.focus({preventScroll:true});
+    drawBody.scrollTop = 0;
+  };
   function revealConsole(sectionId) {
     const section = [...drawBody.querySelectorAll('.dsec')].find(node => node.id === sectionId);
     if (!section || section.classList.contains('hide')) return false;
@@ -32254,7 +32275,7 @@ function buildShell(root) {
 
   function setHandState(s) {
     s = s || {};
-    const wasOn = H.on;
+    const wasOn = H.on, wasStarting = H.status === 'starting';
     H.on = !!s.on;
     handOn = H.on;
     H.status = !s.on ? 'off' : (s.status || 'tracking');
@@ -32277,7 +32298,13 @@ function buildShell(root) {
 
     // Collapse once at a session boundary, not on every tracker update. An
     // explicitly opened settings panel must stay open while hands move.
-    if (H.on !== wasOn) setHandExpanded(false);
+    if (H.on !== wasOn) {
+      setHandExpanded(false);
+      handShortcut.classList.toggle('stopping', H.on);
+      handShortcut.textContent = H.on ? 'Stop cam' : 'Hands';
+      handShortcut.setAttribute('aria-label', H.on ? 'Stop camera' : 'Hands — open camera controls');
+    }
+    if (wasStarting && H.status === 'tracking' && drawer.classList.contains('hands-only')) setDrawer(false);
     renderHand();
   }
 
@@ -32319,9 +32346,12 @@ function buildShell(root) {
     const compact=(SH_PHONE||innerWidth<1160) && spec?.id==='human';
     const quick=drawer.querySelector('#labfeatures'), hand=handBox;
     if(compact){
+      railFoot.insertBefore(handShortcut, drawBtn);
       drawBody.querySelector('.sh-close').after(quick,hand);
       drawBody.appendChild(bloodChip);
     }else{
+      if (drawer.classList.contains('hands-only')) setDrawer(false);
+      handShortcut.remove();
       drawer.insertBefore(quick,railFoot);
       railFoot.prepend(bloodChip);
       if(SH_PHONE)rail.appendChild(hand);
@@ -34762,16 +34792,22 @@ function HU_clear(oldGroup){
   HumanGeometry.clearCache();
   HU_frame=null;
 }
-function HU_choose(){
+function HU_choose(opener){
   if(specimenId!=='human')return;
   shell.showFeatureChoices({
-    title:'Human anatomy',
+    opener, title:'Human anatomy',
     note:'Pick a model to begin. Select it again to restart.',
     selectedId:HU_active,
     items:HU_menu.map(([id,label,detail])=>({id,label,detail})).concat([{id:'about',label:'Model notes & credits',detail:'Sources, scale and limitations'}]),
     onChoose:key=>{
       if(key==='about'){
-        document.getElementById('huCredits').showModal();
+        const credits=document.getElementById('huCredits');
+        // A native dialog cannot restore a trigger in its parent document.
+        if(opener)credits.addEventListener('close',()=>{
+          if(!credits.open && document.activeElement===document.body &&
+             opener.isConnected && opener.getClientRects().length)opener.focus({preventScroll:true});
+        },{once:true});
+        credits.showModal();
         return;
       }
       HU_select(key,true);
@@ -34842,7 +34878,7 @@ function HU_sync(){
   if(!button){
     button=document.createElement('button');button.type='button';button.id='huRegion';button.className='chrome';
     button.setAttribute('aria-haspopup','dialog');
-    button.onclick=HU_choose;
+    button.onclick=()=>HU_choose();
     document.body.appendChild(button);
   }
   const active=specimenId==='human';
@@ -35908,6 +35944,7 @@ function HU_mountOrbit(host, key, onTurn) {
    own renderer and instrument state between visits. No input is synthesized. */
 let HU_sleep=window.frameElement?.id==='nativeLab',HU_hands=null;
 window.huStudio={
+  chooseModels(opener){HU_choose(opener);},
   resume(){
     HU_sleep=false;
     window.dispatchEvent(new Event('resize'));

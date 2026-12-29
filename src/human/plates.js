@@ -314,7 +314,8 @@ async function open(kind,study){
     observeTable();
     if(atlasKey&&!booting)reportSection(atlasKey);
     booting=false;
-    frame.focus();
+    if(keep && kind==='table')$('back').focus({preventScroll:true});
+    else frame.focus();
   }catch(e){
     if(n!==serial)return;
     console.warn(e.message);
@@ -344,10 +345,12 @@ function back(){
   field.focus();
   if(!reference)library();
 }
-function allModels(){
+function allModels(opener){
   const doc=frame?.contentDocument,region=doc?.getElementById('huRegion');
   const picker=region&&!region.hidden?region:doc?.getElementById('specbtn');
-  picker?.click();
+  const studio=frame?.contentWindow?.huStudio;
+  if(opener && picker===region && region && studio?.chooseModels)studio.chooseModels(opener);
+  else picker?.click();
 }
 function leave(){
   if(window!==parent&&location.origin!=='null'){parent.postMessage({huExit:true},location.origin);return}
@@ -361,7 +364,7 @@ $('home').onclick=()=>{
   $('table').hidden=false;$('desk').hidden=true;frame.inert=false;
   tableOpen=true;frame.contentWindow.huStudio.resume();observeTable();
   if(atlasKey)reportSection(atlasKey);
-  frame.focus();
+  $('back').focus({preventScroll:true});
 };
 $('jump').onclick=$('layers').onclick=library;
 $('steps').onchange=e=>show(Number(e.target.value));
@@ -374,7 +377,7 @@ $('undo').onclick=()=>{
 $('model').onclick=()=>{if(orbit){++serial;closeOrbit();status();paint()}else open('orbit')};
 $('operate').onclick=()=>open('table');$('back').onclick=back;
 $('catalog').onclick=()=>{$('library').close();open('library')};
-$('all').onclick=allModels;
+$('all').onclick=()=>allModels($('all'));
 $('move').onclick=()=>{setTool('move');status('Drag to pan. Select the pinch tool to resume the study.')};
 $('choose').onclick=()=>{setTool('choose');status(current().hint)};
 $('plus').onclick=()=>zoom(1.34);$('minus').onclick=()=>zoom(1/1.34);
