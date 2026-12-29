@@ -6,6 +6,11 @@ It loads the selected 3D preparation without loading a frog or a full
 illustration first. Probe the lungs to start. The task then uses the
 scalpel and forceps on the model's pericardium. Locate marks a visible
 point on the mesh. Undo reverses actions. Models opens all 24 preparations.
+In Chest wall, Neck, Back and the four limbs, **Focus** brings the current
+structure closer without leaving the working tray. **Fit** restores the whole
+specimen. Focus is omitted on very short screens. While a prepared muscle is
+held, the forceps raise the local surface and the ends trail the grip. A short
+pull returns it to the preparation. A full transfer places it on the tray.
 Search supports the six study routes, with
 `/cage`, `/cavity`, `/heart`, `/kidney`, `/brain` and `/abdomen` appended
 to `/#lab/human`. Each opens its matching 3D preparation.
@@ -42,8 +47,9 @@ are gzip files and must reach the application as binary data.
 Run the normal web build and staging checks, then serve `web-dist` over
 localhost. With Chrome and Playwright installed run
 `node tests/human-routes.cjs http://127.0.0.1:8742/`,
-`node tests/human-site.cjs http://127.0.0.1:8742/` and
-`node tests/human-tools.cjs http://127.0.0.1:8742/`, substituting the server
+`node tests/human-site.cjs http://127.0.0.1:8742/`,
+`node tests/human-tools.cjs http://127.0.0.1:8742/` and
+`node tests/human-muscle.cjs http://127.0.0.1:8742/`, substituting the server
 port. The tests use clean profiles at desktop and phone sizes. They check the
 native instruments with pointer and touch input, undo, pauses, the 3D heart,
 the specimen picker and restoring the original frog or fish.
@@ -55,7 +61,11 @@ surfaces and simplified organs have different levels of detail. Distances are
 in local display units. Certain soft surfaces respond to probe and forceps
 contact with a temporary depression of at most 0.08 model units. Static
 geometry is restored on release. The response has no calibrated force or
-stiffness. The flow illustration advances enlarged tracers in
+stiffness. A separate bounded displacement follows the forceps during a
+muscle transfer. Release, interruption and Undo clear this deformation.
+The fibre, tendon, lobular and surface patterns are illustrative. Curvature
+shading uses neighbouring triangles on each mesh and leaves the original
+coordinates intact. The flow illustration advances enlarged tracers in
 artwork coordinates at a nominal pulse of 1.2 cycles per second. The table
 uses separate gravity, surface adhesion, drag, coalescence and timed surface
 film effects on qualifying cuts. Its fluid level is a display preference.
