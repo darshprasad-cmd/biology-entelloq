@@ -35360,6 +35360,10 @@ function HU_mountOrbit(host, key, onTurn) {
    own renderer and instrument state between visits. No input is synthesized. */
 let HU_sleep=window.frameElement?.id==='nativeLab',HU_hands=null;
 window.huStudio={
+  resume(){
+    HU_sleep=false;
+    window.dispatchEvent(new Event('resize'));
+  },
   pause(){
     if(typeof HU_stopStudy==='function') HU_stopStudy();
     HU_sleep=true;

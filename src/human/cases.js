@@ -9,12 +9,12 @@ const scenes={
     alt:'The chest wall has been opened. Forceps indicate the fine covering around the heart.'},
   heart:{name:'Thorax',study:'heart-casts',model:'Heart surface',detail:'Outer wall and coronary vessels. Switch to Dissect to reveal the chamber casts.',bounds:[441,1240],
     clip:'M135 162H466V57H1570V864H135Z',alt:'Frontal heart section with valves and supporting cords. The thicker ventricular wall is on the viewer’s right.'},
-  kidney:{name:'Kidney',study:'renal-pair',model:'Right kidney',detail:'Exterior with the adrenal gland above it.',bounds:[335,1481],
+  kidney:{name:'Kidney',card:'Kidney',study:'renal-pair',model:'Right kidney',detail:'Exterior with the adrenal gland above it.',bounds:[335,1481],
     clip:'M121 222H375V57H1600V936H1108V870H561V936H121Z',
     alt:'Kidney section with striated pyramids pointing inward toward the pale collecting system.'},
-  brain:{name:'Brain',study:'cerebrum',model:'Cerebral hemisphere',detail:'A hemisphere is hidden to show deeper structures.',bounds:[212,1543],
+  brain:{name:'Brain',card:'Brain',study:'cerebrum',model:'Cerebral hemisphere',detail:'A hemisphere is hidden to show deeper structures.',bounds:[212,1543],
     clip:'M131 205H410V57H1600V860H131Z',alt:'Separated brain hemispheres with the pale corpus callosum, brainstem and branching cerebellar white matter.'},
-  abdomen:{name:'Abdomen',study:'abdomen',model:'Upper abdomen',detail:'Liver, stomach and nearby organs in their relative positions.',bounds:[305,1580],
+  abdomen:{name:'Abdomen',card:'Liver and gallbladder',study:'abdomen',model:'Upper abdomen',detail:'Liver, stomach and nearby organs in their relative positions.',bounds:[305,1580],
     clip:'M123 215H450V57H1636V861H123Z',alt:'Liver reflected above the gallbladder, alongside the stomach, duodenum and pancreas.'}
 };
 const pyramids=[
@@ -51,4 +51,4 @@ const steps=[
 ['abdomen',3,'Gallbladder','Select the sac under the liver.','The gallbladder stores and concentrates bile. The ducts carry bile to the duodenum.',null,
 'M469 507Q469 430 676 382Q606 565 511 556Q478 552 469 507Z']
 ].map(([key,num,title,hint,fact,dir,...paths])=>({key,num,title,hint,fact,dir,paths}));
-const landmarks=[0,1,2,4,7,10];
+const landmarks=[0,1,2,3,6,9];

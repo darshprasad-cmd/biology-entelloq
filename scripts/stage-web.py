@@ -9,7 +9,8 @@ DOCUMENT = b'<!doctype html>\n<html lang="en">'
 HOSTED = b'<!doctype html>\n<html lang="en" data-cell-stack>'
 PAGE_LOOKUP = (b'    let html = pages.get(name);\n'
                b"    if (!html) throw new Error('The embedded section is missing: ' + name);\n")
-STUDIES = {"index.html", "entry.js", "plates.js", "flow.js", "cases.js", "plates.css", "table.html"}
+STUDIES = {"index.html", "entry.js", "plates.js", "flow.js", "cases.js", "plates.css", "table.html",
+           "thumbs.js", "heart.webp"}
 STUDIES |= {"art/" + key + ".png" for key in ("cage", "cavity", "heart", "brain", "kidney", "abdomen")}
 STUDIES |= {"atlas/" + key + ".bin" for key in ("heads", "reference", "bones", "limbs", "axial", "torso", "frog", "cockroach")}
 
