@@ -249,6 +249,13 @@ body.u-keyboard .hud,body.u-keyboard .u-panel,body.u-keyboard .u-ai .answer{tran
 @media(min-width:540px) and (max-width:640px) and (max-height:500px){
   .u-explorer{max-width:304px;gap:2px}
 }
+/* The shared Entelloq switcher sits above the phone navigation area. */
+@media(min-width:540px) and (max-width:760px) and (max-height:500px){
+  .u-scale{left:calc(128px + var(--ul));bottom:calc(44px + var(--ub));max-width:166px}
+}
+@media(min-width:641px) and (max-width:760px) and (min-height:501px){
+  .u-scale{bottom:calc(132px + var(--ub))}
+}
 @media(max-width:640px) and (min-height:501px), (max-width:539px){
   .u-embedded .u-explorer{top:calc(67px + var(--ut))}
   .u-embedded .u-explorer #uScaleSelect{right:84px;top:-54px;width:calc(100% - 219px)}
