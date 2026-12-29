@@ -47,7 +47,7 @@
           .replace('const src="./"+v.file+(v.k==="lab"||k==="lab"?"?instant=1":"")+(sub?"#"+sub:"");', () => `
             const human=k==="lab" && ${encode(humanPages.map(row=>row[0]))}.includes(sub);
             launcher.classList.toggle('human-direct',human);
-            const src=human ? './dissection/index.html?embed=1&plate='+(sub.split('/')[1]||'cage')
+            const src=human ? './dissection/index.html?embed=1&mode=table&plate='+(sub.split('/')[1]||'cavity')
               : './'+v.file+(k==='lab'?'?instant=1':'')+(sub?'#'+sub:'');
             if (human) closeCmdk();`)
           .replace('if(lframe.dataset.src!==src){ lframe.src=src; lframe.dataset.src=src; }', () => `
@@ -119,7 +119,7 @@
     if (manifest.delivery === 'web' && name === 'lab.html') {
       // Keep the original lab and download independent. Mount only the small
       // picker integration here. Its separate WebGL scene opens on demand.
-      const entry = new URL('dissection/entry.js', base);
+      const entry = new URL('dissection/entry.js?v=tray1', base);
       const cards = 'shell.mountCards(SPECIMENS, (id) => requestSpecimen(id));';
       html = html.replace(cards, () => cards + `
         import(${encode(entry.href)}).then(({mountHuman}) => mountHuman({

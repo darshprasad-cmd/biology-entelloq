@@ -1,4 +1,4 @@
-// node site-test.cjs [http://127.0.0.1:8742/ | https://biology.entelloq.com/]
+// node tests/human-site.cjs [http://127.0.0.1:8742/ | https://biology.entelloq.com/]
 // Exercise the hosted path from a clean profile, with third-party requests blocked.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
@@ -51,14 +51,22 @@ async function check(browser, width, height) {
     await lab.waitForFunction(() => window.__LAB?.ready);
     const specimen = lab.locator('#specbtn');
     await specimen.waitFor();
-    const original = await specimen.innerText();
-    assert.match(original,/frog/i);
+    assert.match(await specimen.innerText(),/frog/i);
     await press(specimen);
     const human = lab.getByRole('button',{name:'Human',exact:true});
     await human.waitFor();
     assert.equal(await lab.locator('#cards .card').count(),6);
     assert.ok(!requests.has('/dissection/index.html'));
-    log('Frog → six specimens');
+    if (mobile) {
+      await press(lab.locator('#cards .card').filter({hasText:'Bony fish'}));
+      await specimen.filter({hasText:/fish/i}).waitFor();
+      await press(specimen);
+      await human.waitFor();
+    }
+    const original = await specimen.innerText();
+    const attempt = await lab.evaluateHandle(() => window.__LAB.dissection);
+    assert.ok(await attempt.evaluate(value => !!value));
+    log(original,'→ six specimens');
     if (mobile) await human.tap();
     else { await human.focus(); await human.press('Enter'); }
     await lab.locator('#human-stage[open]').waitFor();
@@ -66,18 +74,49 @@ async function check(browser, width, height) {
     await desk.waitForFunction(() => window.HU_ready === true);
     await lab.waitForFunction(() => !document.getElementById('human-frame')?.inert);
     assert.equal(new URL(desk.url()).pathname, '/dissection/index.html');
+    // Enter a working table directly. Progress one task before consulting the atlas.
+    await desk.locator('#nativeLab:not([inert])').waitFor({timeout:70000});
+    const native = await child(desk,'#nativeLab');
+    await native.waitForFunction(() => window.__LAB?.ready && window.__LAB.task);
+    assert.equal(await native.evaluate(() => window.__LAB.preparation),'thorax');
+    assert.ok(await desk.locator('#desk').isHidden());
+    assert.match(await native.locator('#objtxt').innerText(), /lungs/i);
+    await press(native.locator('#dock [data-tool="probe"]'));
+    await press(native.locator('#huLocate'));
+    const marker = native.locator('#huMarker');
+    await marker.waitFor();
+    const point = await marker.boundingBox();
+    const pointer = mobile ? page.touchscreen : page.mouse;
+    await pointer[mobile ? 'tap' : 'click'](point.x + point.width/2,point.y + point.height/2);
+    await native.waitForFunction(() => window.__LAB.task?.target === 'thorax-pericardium');
+    const thorax = await native.evaluateHandle(() => window.__LAB.dissection);
+    const objective = await native.locator('#objtxt').innerText();
+    assert.match(objective,/pericardium/i);
+    await press(desk.locator('#back'));
     await desk.locator('#desk').waitFor();
+    await desk.locator('#art[href*="cavity"]').waitFor({state:'attached'});
+    await desk.locator('#field[aria-busy=false]').waitFor();
+    assert.match(await desk.locator('#operate').innerText(),/resume/i);
+    await press(desk.locator('#operate'));
+    await desk.locator('#nativeLab:not([inert])').waitFor();
+    assert.ok(await thorax.evaluate(value => !!value && value === window.__LAB.dissection));
+    assert.equal(await native.locator('#objtxt').innerText(),objective);
+    assert.equal(await native.evaluate(() => window.__LAB.task?.target),'thorax-pericardium');
+    log('Human → thorax probe → Atlas → resumed the same attempt');
+    await press(desk.locator('#back'));
     await press(desk.locator('#layers'));
     await press(desk.locator('[data-plate=heart]'));
     await desk.locator('#art[href*="heart"]').waitFor({state:'attached'});
-    assert.ok(!requests.has('/dissection/table.html'));
-    log('Human → heart');
+    await desk.locator('#field[aria-busy=false]').waitFor();
+    assert.match(await desk.locator('#operate').innerText(),/dissect/i);
+    log('Atlas → heart');
     await press(desk.locator('#model'));
     await desk.locator('#orbit canvas').waitFor({timeout:70000});
     await press(desk.locator('#plus'));
     await press(desk.locator('#model'));
     await press(desk.locator('#operate'));
-    const native = await child(desk,'#nativeLab');
+    await desk.locator('#nativeLab:not([inert])').waitFor();
+    await native.waitForFunction(() => window.__LAB?.preparation === 'heart-casts' && window.__LAB.task);
     await native.locator('#huRegion').waitFor();
     const report = await native.evaluate(() => ({
       ready:!!window.__LAB?.ready,
@@ -88,17 +127,16 @@ async function check(browser, width, height) {
     log('3D',report);
     assert.ok(report.ready && report.meshes > 1 && report.objective.length > 3);
     assert.match(report.region,/heart/i);
-    await press(desk.locator('#back'));
-    await desk.locator('#desk').waitFor();
-    await press(desk.locator('#home'));
+    await press(desk.locator('#exit'));
     await lab.locator('#human-stage').waitFor({state:'detached'});
     await human.waitFor();
     assert.equal(await lab.evaluate(() => document.activeElement.id),'human-choice');
     assert.equal(await specimen.innerText(), original);
+    assert.ok(await attempt.evaluate(value => value === window.__LAB.dissection));
     assert.equal(new URL(page.url()).hash, '#lab');
     assert.ok(requests.has('/dissection/table.html'));
     assert.deepEqual(failures,[]);
-    log('PASS · Back → Exit → six specimens, focus restored');
+    log('PASS · Exit → six specimens, original attempt and focus restored');
   } catch (error) {
     log('Failed',failures,page.frames().map(f => f.url().slice(0,100)));
     throw error;

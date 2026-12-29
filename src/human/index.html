@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#10131d">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="plates.css">
+<link rel="stylesheet" href="plates.css?v=tray1">
 </head>
 <body>
-<main id="desk" aria-label="Biology Entelloq human dissection lab">
+<main id="desk" aria-label="Human anatomy atlas" hidden>
 <header id="top">
 <button id="home" title="Return to the specimen picker"><i data-g="cube"></i><strong>Biology Entelloq</strong></button>
 <button id="jump" aria-haspopup="dialog" title="Choose a human study"><span>Human Dissection</span><em>/</em><b id="crumb">Thorax</b><i data-g="down"></i></button>
@@ -54,8 +54,19 @@
 <button id="notes" aria-haspopup="dialog" title="About these models and controls" aria-label="About these models and controls"><i data-g="info"></i></button>
 </div>
 </main>
-<section id="table" aria-label="3D dissection table" hidden>
-<div class="return"><button id="back"><i data-g="back"></i>Illustrations</button><span>3D dissection table</span><button id="all">All models<i data-g="stack"></i></button></div>
+<section id="table" aria-label="3D dissection table">
+<nav class="return" aria-label="Dissection lab">
+<strong>Dissection Lab</strong>
+<button id="all" aria-haspopup="dialog"><i data-g="stack"></i>Models</button>
+<button id="back" title="Open the anatomy atlas without losing your dissection"><i data-g="atlas"></i>Atlas</button>
+<button id="exit"><i data-g="x"></i>Exit lab</button>
+</nav>
+<div id="preparing">
+  <div id="modelPreview" aria-hidden="true"></div>
+  <strong id="prepareTitle">Human dissection</strong>
+  <p role="status">Preparing the instruments…</p>
+  <button id="retryTable" hidden>Retry 3D</button>
+</div>
 </section>
 <dialog id="library" aria-labelledby="libTitle"><div class="row"><h2 id="libTitle">Human dissection</h2><button class="close" aria-label="Close study list"><i data-g="x"></i></button></div>
 <div id="cards"></div>
@@ -64,7 +75,7 @@
 <dialog id="about" aria-labelledby="aboutTitle">
 <div class="row"><h2 id="aboutTitle">About the lab</h2><button class="close" aria-label="Close model notes"><i data-g="x"></i></button></div>
 <div class="copy">
-<p><b>Illustrations</b> · Tap the indicated structure or drag in the suggested direction. The six supplied illustrations show selected views and gesture cues. The cues and instruments pictured on a plate are part of the artwork. Use Locate for a live outline.</p>
+<p><b>Atlas</b> · Check a structure here without losing your work on the tray. Use Back to return to the same attempt. These six illustrations include gesture cues and pictured instruments. Use Locate for a live outline.</p>
 <p><b>3D model</b> · Rotate a related preparation and zoom in. The models and illustrated cutaways show different layers. Kidney shows the exterior and adrenal gland in 3D. Brain hides a hemisphere. The heart uses an intact outer wall.</p>
 <p><b>Dissect</b> · Use the guided instrument sequence on the table. Camera controls are optional there. The console includes a blood setting and the swab clears surface fluid.</p>
 <p><b>Blood flow</b> · On vessel views the droplet traces flow inside selected vessels. The animation uses relative speed, an illustrative pulse and enlarged tracers. Surface fluid on the 3D table uses separate, simplified physics. Neither predicts blood loss or physiological measurements.</p>
@@ -77,6 +88,6 @@
 <script src="thumbs.js"></script>
 <script src="cases.js"></script>
 <script src="flow.js"></script>
-<script src="plates.js"></script>
+<script src="plates.js?v=tray1"></script>
 </body>
 </html>

@@ -34725,6 +34725,64 @@ function HU_choose(){
   });
   HU_shelf();
 }
+// Human preparations use denser meshes than the animal soft-body solver.
+// Only a held tool disturbs a soft, uncut surface. Distances are illustrative
+// tray units, independent of the prepared organ's anatomical scale.
+function HU_pressure(T, parts) {
+  const tissue = /-(lungs|diaphragm|major|minor|wall-heart|rightKidney|leftKidney|cortex|cerebellum|liver|stomach|spleen|pancreas)$/;
+  const targets = new Map(parts.filter(p => !p.cuttable && tissue.test(p.id)).map(p => [p.id, p.mesh]));
+  const center = new T.Vector3(), axis = new T.Vector3(), inv = new T.Matrix4();
+  let active = null, depth = 0, demand = 0;
+  function restore() {
+    const {p,n,base,normals} = active;
+    p.array.set(base); n.array.set(normals);
+    p.needsUpdate = n.needsUpdate = true;
+  }
+  function settle(id) {
+    if (!active || (id && id !== active.id)) return;
+    restore();
+    active = null;
+    depth = demand = 0;
+  }
+  function press(id, point, strength) {
+    const mesh = targets.get(id);
+    if (!mesh?.visible || (currentTool !== 'probe' && currentTool !== 'forceps')) return;
+    const {position:p,normal:n} = mesh.geometry.attributes;
+    if (!n || p.count > 70000) return;
+    if (active?.id !== id) {
+      settle();
+      active = {id,p,n,base:p.array.slice(),normals:n.array.slice()};
+    }
+    inv.copy(mesh.matrixWorld).invert();
+    center.copy(point).applyMatrix4(inv);
+    axis.copy(camera.position).sub(point).transformDirection(inv);
+    demand = Math.min(1,Math.max(0,strength)) * (currentTool === 'probe' ? .08 : .055);
+  }
+  function update(dt) {
+    if (!active) return;
+    depth += (demand-depth) * (1-Math.exp(-Math.min(dt,64)/(demand ? 45 : 64)));
+    demand = 0;
+    if (depth < .0005) { settle(); return; }
+    restore();
+    const {p,n,base,normals} = active;
+    const r2 = .66*.66, ax=axis.x, ay=axis.y, az=axis.z;
+    for (let i=0; i<base.length; i+=3) {
+      const x=base[i]-center.x, y=base[i+1]-center.y, z=base[i+2]-center.z;
+      const d2=x*x+y*y+z*z;
+      if (d2 >= r2) continue;
+      const f=1-d2/r2, amount=depth*f*f;
+      p.array[i]-=amount*ax; p.array[i+1]-=amount*ay; p.array[i+2]-=amount*az;
+      // Inverse transpose of this compact radial displacement. Keep the
+      // authored normals outside the footprint and avoid a full mesh rebuild.
+      const u=normals[i], v=normals[i+1], w=normals[i+2], k=4*depth*f/r2;
+      const slope=k*(ax*u+ay*v+az*w)/(1+k*(ax*x+ay*y+az*z));
+      const a=u-slope*x,b=v-slope*y,c=w-slope*z, length=Math.sqrt(a*a+b*b+c*c)||1;
+      n.array[i]=a/length; n.array[i+1]=b/length; n.array[i+2]=c/length;
+    }
+  }
+  // Same hooks as the other specimens, without idle motion or whole-part wobble.
+  return {press,update,release(id){if(active?.id===id)demand=0;},settle,dispose:settle,jiggle(){},setLife(){}};
+}
 function HU_sync(){
   let button=document.getElementById('huRegion');
   if(!button){
@@ -34773,6 +34831,11 @@ function HU_input(e,down){
   mouse.x=e.clientX/innerWidth;mouse.y=e.clientY/innerHeight;
   dissection.update({x:mouse.x,y:mouse.y,grip:down?1:0,gripping:down,span:0,source:'mouse'},0);
   if (down && currentTool === 'swab') HU_wipe(mouse.x,mouse.y);
+  // A short tap can begin and end before the next render.
+  if (down && e.type==='pointerdown' && dissection.contact) {
+    const c=dissection.contact;
+    soft?.press(c.partId,c.point,1);
+  }
 }
 
 /* Biology Entelloq. Shading only. Fibre direction follows the long axis of
@@ -36714,6 +36777,7 @@ function loadSpecimen(id) {
   // surface as a new rest shape or accumulate frame-to-frame displacement.
   if(id==='human'){
     HU_fit();
+    soft=HU_pressure(THREE,parts);
     const levels=[...new Set(parts.map(p=>p.layer))].sort((a,b)=>a-b);
     strata={stack:levels.map(layer=>({layer,name:parts.filter(p=>p.layer===layer).map(p=>p.name).join(' · ')})),dispose(){}};
   }
