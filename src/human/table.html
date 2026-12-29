@@ -79,12 +79,12 @@ body.hu-lab #rail #struct .act{min-height:37px;justify-content:center;font-size:
 #huRegion:hover{border-color:rgba(52,211,153,.5)}
 #huRegion b{color:var(--em);font-size:13px;font-weight:600}
 #huRegion svg{width:15px;color:var(--dim)}
-#huLocate{display:none}
+#huLocate,#huFocus{display:none}
 body.hu-lab #obj{padding-right:80px}
-body.hu-lab #huLocate{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;position:absolute;right:6px;top:50%;transform:translateY(-50%);border:1px solid #83bba737;color:#b6e9dd;border-radius:10px;font:500 10px/1.1 var(--sans);background:#81e9c708;cursor:pointer;pointer-events:auto;width:58px;height:44px;touch-action:manipulation}
-#huLocate svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-body.hu-lab #huLocate:is(:hover,[aria-pressed=true]){background:#70ffd319;color:var(--em);border-color:var(--em)}
-#huLocate:focus-visible,#huSections button:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+body.hu-lab :is(#huLocate,#huFocus){display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;position:absolute;right:6px;top:50%;transform:translateY(-50%);border:1px solid #83bba737;color:#b6e9dd;border-radius:10px;font:500 10px/1.1 var(--sans);background:#81e9c708;cursor:pointer;pointer-events:auto;width:58px;height:44px;touch-action:manipulation}
+:is(#huLocate,#huFocus) svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+body.hu-lab :is(#huLocate,#huFocus):is(:hover,[aria-pressed=true]){background:#70ffd319;color:var(--em);border-color:var(--em)}
+#huFocus:focus-visible,#huLocate:focus-visible,#huSections button:focus-visible{outline:2px solid var(--em);outline-offset:2px}
 #huMarker{position:fixed;pointer-events:none;z-index:13;transform:translate(-50%,-50%);height:33px;width:33px;border:2px solid #fff;box-shadow:0 0 0 2px #113a32,0 0 0 6px #25f3b54a,0 0 20px #042b23b8;border-radius:50%}
 #huMarker::after{content:'';position:absolute;inset:calc(50% - 3px);border-radius:50%;background:#68ffca;box-shadow:0 0 0 1px #083425}
 #features.hu-shelf #featurebox{width:min(860px,100%);padding:21px;background:#091411;border-radius:18px;max-height:min(98dvh,100%)}
@@ -208,6 +208,22 @@ body.hu-lab.bioq-phone #rail #struct .act{min-height:32px;flex:1;justify-content
  body.hu-lab.bioq-phone #undobtn{min-width:40px;width:40px;padding:6px;gap:0;font-size:0}
  body.hu-lab.bioq-phone #undobtn span{font-size:18px}
  body.hu-lab.bioq-phone #topright{gap:2px}
+}
+body.hu-lab #huFocus{right:70px}
+body.hu-lab #obj:has(#huFocus){padding-right:140px}
+@media(max-width:900px){
+  body.hu-lab #huFocus{right:56px;width:44px}
+  body.hu-lab #obj:has(#huFocus) #huLocate{width:44px}
+  body.hu-lab #obj:has(#huFocus){padding-right:108px}
+}
+@media(max-width:430px) and (min-height:521px){
+  body.hu-lab #obj:has(#huFocus) #objn{position:absolute;top:7px;left:13px}
+  body.hu-lab #obj:has(#huFocus) #objdots{margin:3px 0 3px 80px}
+}
+body.hu-lab #obj:has(#huFocus) #objtxt{min-width:0;overflow-wrap:anywhere}
+@media(max-height:520px){
+  body.hu-lab #huFocus{display:none}
+  body.hu-lab #obj:has(#huFocus){padding-right:52px}
 }
 
 </style></head>
@@ -8019,6 +8035,7 @@ function createDissection(THREE, ctx) {
     const saved = pending || history.pop();
     if (!saved) return false;
     if (!pending) historyBytes -= saved.bytes;
+    lift?.flex?.restore();
     pending = null; stroke = null; lift = null; grabbed = null;
     wasGripping = false; releaseRequired = true;
     if (hovered) setEmissive(hovered, 0);
@@ -8342,6 +8359,7 @@ function createDissection(THREE, ctx) {
       // Keep the actual grabbed surface point under the cursor, not the mesh
       // origin. Both values are world-space; the parent transform is applied
       // only when writing the resulting position back to the mesh.
+      flex: ctx.flexMuscle?.(part,point),
       grabOffset: worldHome.sub(point),
       plane: new THREE.Plane().setFromNormalAndCoplanarPoint(
         camera.getWorldDirection(new THREE.Vector3()), point),
@@ -8361,6 +8379,7 @@ function createDissection(THREE, ctx) {
     if (!p) return;
     const parent = part.mesh.parent || group;
     parent.updateWorldMatrix(true, false);
+    lift.flex?.move(p);
     part.mesh.position.copy(parent.worldToLocal(p.add(lift.grabOffset)));
   }
   function placeOnTray(part, slot) {
@@ -8396,6 +8415,7 @@ function createDissection(THREE, ctx) {
   function endLift() {
     if (!lift) return;
     const part = byId.get(lift.partId);
+    lift.flex?.restore();
     const moved = part.mesh.position.distanceTo(lift.home);
     if (moved > 2.6 && placeOnTray(part, state.removed.size)) {
       if (pending) pending.changed = true;
@@ -8514,6 +8534,7 @@ function createDissection(THREE, ctx) {
 
   function dispose() {
     discardStroke();
+    lift?.flex?.restore();
     clearHistory(); clearPins();
     scene.remove(pinMarks);
   }
@@ -27782,14 +27803,26 @@ function setupEnvironment(THREE, deps, refs) {
     get bloom() { return bloom; },
     fixture, tableY: TABLE_Y,
     humanLights(enabled){
-      lamp.position.set(...(enabled?[-2.65,16.7,3.5]:[.6,15.5,4.2]));
-      lamp.intensity=enabled?185:210;
-      lamp.angle=enabled?.50:.40;
-      lamp2.intensity=enabled?66:42;
-      roomFill.position.set(...(enabled?[7,4,-5]:[-7,5,-8]));
-      roomFill.intensity=enabled?.61:.30;
-      lamp2.position.set(...(enabled?[5.6,12,-2.8]:[-6.5,12,-3]));
-      rim.intensity=enabled?.68:.45;
+      const original=enabled&&HU_active==='skull';
+      // Pull the key off-axis to reveal surface contours. Keep a single
+      // shadow pass and restore the original rig for the other specimens.
+      lamp.position.set(...(enabled?[-5.6,15.6,1.6]:[.6,15.5,4.2]));
+      lamp.intensity=enabled?195:210;
+      lamp.angle=enabled?.52:.40;
+      lamp2.intensity=enabled?55:42;
+      roomFill.position.set(...(enabled?[7,4,3]:[-7,5,-8]));
+      roomFill.intensity=enabled?.48:.30;
+      lamp2.position.set(...(enabled?[6.1,10.9,-5.8]:[-6.5,12,-3]));
+      rim.position.set(...(enabled?[4.6,2.2,-7]:[-6,3.5,-7]));
+      rim.intensity=enabled?1.05:.45;
+      if(shadowsOn)lamp.shadow.normalBias=enabled?.014:.022;
+      if(original){
+        lamp.position.set(-2.65,16.7,3.5); lamp.intensity=185; lamp.angle=.50;
+        lamp2.position.set(5.6,12,-2.8); lamp2.intensity=66;
+        roomFill.position.set(7,4,-5); roomFill.intensity=.61;
+        rim.position.set(-6,3.5,-7); rim.intensity=.68;
+        if(shadowsOn)lamp.shadow.normalBias=.022;
+      }
     },
     fitSpecimen,
     getRemovalSupport(part, slot) {
@@ -34674,6 +34707,7 @@ function HU_make(T){
 function HU_build(T){
   const lab=HU_make(T);
   HU_finish(T,lab,HU_active);
+  if(HU_active!=='skull')HU_relief(T,lab);
   if(HU_active==='reference')for(const obj of lab.objectives)obj.target??='hu-ref-'+obj.id;
   lab.group.name='Biology Entelloq · Human · '+HU_name();
   SPECIMEN_OBJECTIVES.human=lab.objectives;
@@ -34730,7 +34764,7 @@ function HU_choose(){
 // tray units, independent of the prepared organ's anatomical scale.
 function HU_pressure(T, parts) {
   const tissue = /-(lungs|diaphragm|major|minor|wall-heart|rightKidney|leftKidney|cortex|cerebellum|liver|stomach|spleen|pancreas)$/;
-  const targets = new Map(parts.filter(p => !p.cuttable && tissue.test(p.id)).map(p => [p.id, p.mesh]));
+  const targets = new Map(parts.filter(p => !p.cuttable && (tissue.test(p.id)||HU_isMuscle(p))).map(p => [p.id, p.mesh]));
   const center = new T.Vector3(), axis = new T.Vector3(), inv = new T.Matrix4();
   let active = null, depth = 0, demand = 0;
   function restore() {
@@ -34746,7 +34780,7 @@ function HU_pressure(T, parts) {
   }
   function press(id, point, strength) {
     const mesh = targets.get(id);
-    if (!mesh?.visible || (currentTool !== 'probe' && currentTool !== 'forceps')) return;
+    if (!mesh?.visible || mesh.userData.huPulling || (currentTool !== 'probe' && currentTool !== 'forceps')) return;
     const {position:p,normal:n} = mesh.geometry.attributes;
     if (!n || p.count > 70000) return;
     if (active?.id !== id) {
@@ -34838,17 +34872,46 @@ function HU_input(e,down){
   }
 }
 
-/* Biology Entelloq. Shading only. Fibre direction follows the long axis of
- * each connected muscle surface. This is an illustration of tissue grain,
- * not a reconstruction of individual fibres or measured tissue properties. */
+/* Biology Entelloq · musculoskeletal surface shading. The grain follows
+ * the local model. Directions and surface relief are illustrative. */
 function HU_finish(T, lab, id) {
   for (const {mesh} of lab.parts) HU_organFinish(T,mesh,id);
-  if (!/^(?:(?:right|left)-(?:arm|leg)|neck|back|spine|hand|foot|skull)$/.test(id)) return lab;
+  if (id==='head') return lab;
+  const skull=id==='skull';
+
+  // The chest, pelvic and head preparations use a different catalogue
+  // from the limbs. Resolve by part, keeping diagnostic colours on casts.
+  function finishFor(part) {
+    const k=part.id;
+    if (/^(chest-cartilage|hu-(neck|back)-(discs|cartilage|trachea))$/.test(k)) return 'cartilage';
+    if (part.tissue==='bone' || /^(chest-(ribs|clavicles|breastbone)|pelvisB-(hips|sacrum))$/.test(k)) return 'bone';
+    if (part.tissue==='tendon') return 'tendon';
+    if (part.tissue==='muscle' || /^chest-(major|minor|intercostals)$/.test(k)) return 'muscle';
+    if (/^hu-(neck|(?:right|left)-(arm|leg))-/.test(k) && part.system==='circulatory') return 'vessel';
+  }
 
   // Estimate a separate local frame for each side of a paired muscle and
   // each head. Do this once in object space so lifted tissue keeps its grain.
-  function grainFrame(geo) {
-    const p = geo.attributes.huSource || geo.attributes.position, n = p.count;
+  function grainFrame(geo,part) {
+    const p = geo.attributes.position, n = p.count;
+    const out = new Float32Array(n*3), tips=new Float32Array(n);
+    geo.setAttribute('huTip',new T.BufferAttribute(tips,1));
+    // The broad pectoral heads fan from the chest towards the shoulders.
+    // Use the original atlas frame in cm, before the author's tray rotation.
+    // The two axes converge outside the surface to avoid pole artefacts.
+    if (part==='chest-major'||part==='chest-minor') {
+      const src=geo.attributes.huSource, major=part==='chest-major';
+      for (let i=0; i<n; i++) {
+        const u=(major?21.5:14.5)-Math.abs(src.getX(i)),v=src.getY(i)-(major?126:134);
+        const w=src.getZ(i)-1;
+        out[3*i]=Math.atan2(v,u)*(major?3.8:2.45);
+        out[3*i+1]=Math.atan2(w,Math.hypot(u,v))*1.15;
+        out[3*i+2]=Math.hypot(u,v,w)*.265+(src.getX(i)<0?1.9:0);
+        tips[i]=Math.abs(src.getX(i))/(major?19.43:13.02);
+      }
+      geo.setAttribute('huGrain',new T.BufferAttribute(out,3));
+      return;
+    }
     const index = geo.index?.array;
     const roots = new Int32Array(n);
     for (let i=0; i<n; i++) roots[i]=i;
@@ -34882,35 +34945,51 @@ function HU_finish(T, lab, id) {
       if (!axis.lengthSq()) axis.set(0,0,1);
       const cross = Math.abs(axis.y)<.85 ? new T.Vector3(0,1,0) : new T.Vector3(1,0,0);
       cross.cross(axis).normalize();
-      frames.set(key,[cross,axis.clone().cross(cross),axis]);
+      frames.set(key,[cross,axis.clone().cross(cross),axis,Infinity,-Infinity]);
     }
-    const out = new Float32Array(n*3), q=new T.Vector3();
+    const q=new T.Vector3();
     for (let i=0; i<n; i++) {
       const f=frames.get(roots[i]);
       q.fromBufferAttribute(p,i);
       out[3*i]=q.dot(f[0]); out[3*i+1]=q.dot(f[1]); out[3*i+2]=q.dot(f[2]);
+      f[3]=Math.min(f[3],out[3*i+2]); f[4]=Math.max(f[4],out[3*i+2]);
+    }
+    // Feather towards the tapered ends of each long muscle. The broad
+    // sheets and the intercostal groups retain their own colour throughout.
+    if (/^hu-(left|right)-(arm|leg)-/.test(part)) for (let i=0;i<n;i++) {
+      const f=frames.get(roots[i]), length=f[4]-f[3];
+      if (length>1.35) tips[i]=Math.abs(2*(out[3*i+2]-f[3])/length-1);
     }
     geo.setAttribute('huGrain',new T.BufferAttribute(out,3));
   }
-  for (const {mesh,tissue} of lab.parts) {
-    const bone=tissue==='bone', tendon=tissue==='tendon';
-    if (!bone && !tendon && tissue!=='muscle') continue;
+  for (const part of lab.parts) {
+    const {mesh}=part, tissue=finishFor(part);
+    if (!tissue) continue;
     const mat=mesh.material, geo=mesh.geometry;
-    if (!mat?.isMeshStandardMaterial || mat.onBeforeCompile!==T.Material.prototype.onBeforeCompile) continue;
-    if (!bone) grainFrame(geo);
-    const attr = bone ? (geo.attributes.huSource?'huSource':'position') : 'huGrain';
-    mat.roughness=bone?.68:tendon?.49:.545;
+    if (!mat?.isMeshStandardMaterial || mat.transparent) continue;
+    if (mat.onBeforeCompile!==T.Material.prototype.onBeforeCompile &&
+        mat.customProgramCacheKey()!=='human-tissue-2') continue;
+    const fibrous=tissue==='tendon'||tissue==='muscle';
+    if (fibrous) grainFrame(geo,part.id);
+    const attr=fibrous?'huGrain':'position';
+    const bone=tissue==='bone', tendon=tissue==='tendon', cartilage=tissue==='cartilage';
+    mat.roughness=skull?.68:{bone:.565,muscle:.39,cartilage:.34,tendon:.365,vessel:.355}[tissue];
+    if (!skull) mat.metalness=0;
     if (mat.isMeshPhysicalMaterial) {
-      mat.clearcoat=0;
-      mat.specularIntensity=bone?.53:.67;
+      mat.clearcoat=skull?0:bone?.025:.095;
+      if (!skull) mat.clearcoatRoughness=mat.roughness+.055;
+      mat.specularIntensity=skull?.53:bone?.6:.81;
     }
-    mat.customProgramCacheKey=()=> 'hu-grain-v1-'+attr;
+    // Tendon and muscle use the same varying but different pigment and
+    // relief. Do not let the first one compiled choose the other’s finish.
+    mat.customProgramCacheKey=()=>skull?'hu-grain-v1-position':'hu-grain-v2-'+tissue+'-'+attr;
     mat.onBeforeCompile = shader => {
-      const declare = attr==='position' ? '' : 'attribute vec3 '+attr+';\n';
+      const declare = fibrous ? 'attribute vec3 huGrain; attribute float huTip; varying float huAttachment;\n':'';
       shader.vertexShader=declare+'varying vec3 huRest;\n'+shader.vertexShader
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n huRest = '+attr+';');
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n huRest = '+attr+';'+(fibrous?'huAttachment=huTip;':''));
       shader.fragmentShader=`
         varying vec3 huRest;
+        ${fibrous?'varying float huAttachment;':''}
         vec4 huSeeds(vec4 q) {
           q=fract(q*.1031);
           q*=q+33.33;
@@ -34929,30 +35008,76 @@ function HU_finish(T, lab, id) {
           return 1.-smoothstep(.32,.95,max(span.x,max(span.y,span.z)));
         }
       ` + shader.fragmentShader
-        .replace('#include <color_fragment>',`
+        .replace('#include <color_fragment>',skull?`
           #include <color_fragment>
-          vec3 huCoarse=huRest*${bone?"3.8":"vec3(5.,5.,2.3)"};
+          vec3 huCoarse=huRest*3.8;
           float huCloud=huNoise(huCoarse);
-          vec3 huMid=huRest*${bone?"15.":"vec3(16.,16.,2.8)"}+huCloud*.44;
-          vec3 huFine=huRest*${bone?"43.":"vec3(41.,41.,5.)"}+huCloud*.83;
+          vec3 huMid=huRest*15.+huCloud*.44;
+          vec3 huFine=huRest*43.+huCloud*.83;
           float huM=huNoise(huMid), huF=huNoise(huFine);
           float huAA=huFilter(huMid), huFineAA=huFilter(huFine);
           float huGrainValue=huM*huAA+.66*huF*huFineAA;
           float huMottle=huCloud*huFilter(huCoarse);
-          diffuseColor.rgb*=1.+${bone?"vec3(.095,.12,.15)":"vec3(.11,.17,.15)"}*huMottle
-            +${bone?".13":".21"}*huGrainValue;
+          diffuseColor.rgb*=1.+vec3(.095,.12,.15)*huMottle+.13*huGrainValue;
+        `:`
+          #include <color_fragment>
+          vec3 huCoarse=huRest*vec3(1.85,2.1,1.15);
+          float huCloud=huNoise(huCoarse);
+          vec3 huBundle=huRest*${fibrous?"vec3(5.4,6.3,.58)":"vec3(6.4)"}+huCloud*.44;
+          float huB=huNoise(huBundle);
+          vec3 huMid=huRest*${fibrous?"vec3(18.,17.,1.4)":"vec3(16.5)"}+huCloud*.82+huB*.48;
+          vec3 huFine=huRest*${fibrous?"vec3(41.,42.,3.2)":"vec3(38.)"}+huCloud*1.35+huB;
+          float huM=huNoise(huMid), huF=huNoise(huFine);
+          float huAA=huFilter(huMid), huFineAA=huFilter(huFine);
+          float huBundleAA=huFilter(huBundle);
+          float huBundleValue=huB*huBundleAA;
+          float huGrainValue=huM*huAA+.82*huF*huFineAA;
+          float huMottle=huCloud*huFilter(huCoarse);
+          ${fibrous?`
+          // Narrow pale fascicles above a darker muscle belly. The finest
+          // threads recede as the footprint falls below a display pixel.
+          vec3 huWarp=huRest*vec3(85.,87.,6.5)+2.3*huCloud+1.8*huB+.28*huM;
+          float huThreads=huNoise(huWarp), huThreadAA=huFilter(huWarp);
+          float huSheet=smoothstep(.14,.48,huM+.18*huB)*huAA;
+          float huValley=smoothstep(.1,.46,-huF)*huFineAA;
+          float huFibres=.29*huBundleValue+.43*huGrainValue-.13*huValley+.52*huThreads*huThreadAA;
+          diffuseColor.rgb*=${tendon?"vec3(.99,1.02,1.09)":"vec3(.80,.55,.65)"};
+          diffuseColor.rgb*=max(vec3(.35),1.+vec3(.28,.42,.35)*huMottle+
+            ${tendon?"vec3(.52)":"vec3(.91,1.13,1.10)"}*huFibres);
+          diffuseColor.rgb+=${tendon?"vec3(.052,.052,.046)":"vec3(.072,.038,.029)"}
+            *(huSheet+smoothstep(.18,.46,huF)*huFineAA+.75*smoothstep(.14,.44,huThreads)*huThreadAA);
+          ${tendon?'':`
+          float huTipFade=smoothstep(.72,1.03,huAttachment+.18*huBundleValue+.095*huGrainValue);
+          vec3 huCollagen=vec3(.77,.62,.50)*(1.+.5*huFibres);
+          diffuseColor.rgb=mix(diffuseColor.rgb,huCollagen,.43*huTipFade);
+          `}
+          `:bone?`
+          // Warm mineral variation and small shallow pits on cortical bone.
+          float huPore=smoothstep(.22,.43,-huF-.22*huM)*huFineAA;
+          diffuseColor.rgb*=vec3(.975,.955,.94)*
+            (1.+vec3(.19,.27,.37)*(huMottle+.71*huBundleValue)
+              +.27*huGrainValue-vec3(.18,.235,.29)*huPore);
+          `:`
+          diffuseColor.rgb*=${cartilage?"vec3(.93,1.02,1.11)":"vec3(.91,.94,.94)"}
+            *(1.+.13*huMottle+.12*huBundleValue+.16*huGrainValue);
+          `}
         `)
-        .replace('#include <roughnessmap_fragment>',`
+        .replace('#include <roughnessmap_fragment>',skull?`
           #include <roughnessmap_fragment>
           roughnessFactor=clamp(roughnessFactor-.092*huGrainValue+.052*huMottle,.42,.79);
+        `:`
+          #include <roughnessmap_fragment>
+          roughnessFactor=clamp(roughnessFactor-.115*huGrainValue+.09*huMottle
+            -.06*huBundleValue${bone?"+.073*huPore":""},.26,.77);
         `)
         .replace('#include <normal_fragment_maps>',`
           #include <normal_fragment_maps>
           // Gradients of the unfiltered fields avoid second derivatives.
-          vec2 huSlope=huAA*vec2(dFdx(huM),dFdy(huM))+.45*huFineAA*vec2(dFdx(huF),dFdy(huF));
+          vec2 huSlope=huAA*vec2(dFdx(huM),dFdy(huM))+${skull?".45":".53"}*huFineAA*vec2(dFdx(huF),dFdy(huF))
+            ${skull?'':'+.54*huBundleAA*vec2(dFdx(huB),dFdy(huB))'};
           vec2 huPixel=max(vec2(length(dFdx(huRest)),length(dFdy(huRest))),vec2(.003));
           vec3 huBump=vec3(clamp(huSlope/huPixel,vec2(-12.),vec2(12.)),0.);
-          normal=normalize(normal-(huBump-normal*dot(huBump,normal))*${bone?".005":".008"});
+          normal=normalize(normal-(huBump-normal*dot(normal,huBump))*${skull?".005":fibrous?".009":bone?".007":".004"});
         `);
     };
     mat.needsUpdate=true;
@@ -34968,27 +35093,34 @@ function HU_organFinish(T,mesh,id) {
   if (!part || !mat?.isMeshStandardMaterial || mat.transparent) return;
   if (mat.onBeforeCompile !== T.Material.prototype.onBeforeCompile &&
       mat.customProgramCacheKey() !== 'human-tissue-2') return;
-  const key = part.replace(/^(hu-ref-|hu-cerebrum-|abdomen-|thorax-|head-|brain-)/,'');
-  // Each entry describes a colour multiplier in linear RGB, roughness,
-  // microrelief, fine markings, anisotropic grain and texture frequency.
+  const key = part.replace(/^(hu-ref-|hu-cerebrum-|abdomen-|thorax-|head-|brain-|pelvisB?-)/,'');
+  // Relative display scales only. Linear RGB, base roughness, relief,
+  // fine markings, directional grain, frequency and lobular relief.
   let style;
   if (id==='cerebrum' || (key==='brain' && (id==='head'||id==='brain'))) {
-    style = /white|capsules|central|stem/.test(key) ?
-      [1,.98,.97, .42,.46,.03,.10,.20] :
-      [1.04,.90,.93, .365,.72,.48,.14,.175];
+    if (/white|capsules|central|stem|hippocampi/.test(key)) style=[1,.98,.97, .39,.45,0,.39,.22];
+    else if (key==='cerebellum') style=[.99,.81,.86, .335,.94,.31,.92,.153];
+    else style=[.96,.76,.81, .32,.91,.94,.13,.138];
+  } else if (id==='pelvis'||id==='pelvisB') {
+    if (key==='bladder') style=[1.02,.89,.84, .31,.79,.65,.43,.20];
+    else if (key==='ureters') style=[1,.95,.90, .33,.63,.12,.63,.246];
+    else if (key==='uterus') style=[1,.87,.88, .328,.89,.67,.48,.18];
+    else if (key==='rectum') style=[1.02,.81,.80, .315,.86,.47,.38,.205];
+    else if (/^(?:ovaries|prostate|vesicles)$/.test(key)) style=[1,.92,.87, .36,.88,.29,.12,.248,.38];
   } else if (/^(?:thorax|abdomen|reference|heart-casts|hepatic-pair|gastric-pair|renal-pair|bronchial-tree)$/.test(id)) {
-    if (key==='wall-heart' || part==='thorax-heart') style=[1.13,.74,.79, .32,.92,.27,.90,.17];
-    else if (key==='liver') style=[.93,.51,.63, .275,.83,.10,.08,.165];
-    else if (/^(?:leftKidney|rightKidney|kidneys)$/.test(key)) style=[1.03,.63,.71, .29,.73,.32,.18,.225];
-    else if (/^(?:gall|gallbladder)$/.test(key)) style=[.85,.81,.58, .28,.59,.67,.08,.25];
-    else if (key==='spleen') style=[1,.78,.97, .30,.79,.24,.08,.21];
+    if (key==='wall-heart' || part==='thorax-heart') style=[1.04,.62,.7, .31,.97,.45,.95,.152];
+    else if (key==='liver') style=id==='hepatic-pair'?
+      [.67,.42,.61, .286,.73,.18,.14,.18]:[.88,.51,.63, .278,.71,.20,.13,.19];
+    else if (/^(?:leftKidney|rightKidney|kidneys)$/.test(key)) style=[.86,.55,.63, .31,.78,.49,.23,.175];
+    else if (/^(?:gall|gallbladder)$/.test(key)) style=[.85,.81,.58, .28,.62,.62,.12,.23];
+    else if (key==='spleen') style=[1,.78,.97, .30,.79,.31,.08,.21];
     else if (/^(?:stomach|bowel|colon|appendix|oesophagus|duodenum)$/.test(key))
-      style=[1.04,.82,.79, .32,.77,.79,.36,.195];
-    else if (/Adrenal|adrenal|pancreas/.test(key)) style=[1.05,.88,.61, .355,1.0,.19,.12,.26];
-    else if (key==='lungs') style=[1.05,.85,.90, .39,.91,.43,.04,.21];
-    else if (key==='diaphragm') style=[1.0,.75,.71, .365,.61,.14,.76,.165];
-    else if (/Arteries|Veins|vessels|aorta|venaCava/.test(key)) style=[1,.94,.97, .30,.69,.04,.73,.23];
-    else if (/airway|bronch|Bronch|Branches|trachea/.test(key)) style=[1,.98,.99, .36,.55,.04,.48,.255];
+      style=[.98,.78,.76, .315,.79,key==='stomach'?.92:.6,.36,.18];
+    else if (/Adrenal|adrenal|pancreas/.test(key)) style=[1,.80,.55, .34,.91,.23,.07,.255,.85];
+    else if (key==='lungs') style=[.98,.78,.91, .35,.99,.49,.04,.205,1];
+    else if (key==='diaphragm') style=[1,.73,.69, .35,.85,.13,1,.16];
+    else if (/Arteries|Veins|vessels|aorta|venaCava/.test(key)) style=[1,.94,.97, .285,.64,.04,.68,.23];
+    else if (/airway|bronch|Bronch|Branches|trachea/.test(key)) style=[1,.98,.99, .35,.5,.04,.48,.255];
     // Retain the colour coding of chamber spaces and valve leaflets. No
     // added vascular pattern belongs on a teaching cast.
     else if (/^(?:heart|chambers|valves|mitral|tricuspid|aortic|pulmonary|(?:left|right)(?:Atrium|Ventricle))$/.test(key))
@@ -35020,23 +35152,41 @@ function HU_organFinish(T,mesh,id) {
     }
     const broad=layer(7,7), middle=layer(28,28), small=layer(112,112);
     const ribbon=layer(12,95),thread=layer(43,220);
+    // A warped periodic distribution of rounded patches suggests the
+    // lobulated texture of a lung or gland. Only the blue channel carries
+    // this shape. Other tissues opt out of it entirely.
+    const cells=13, sites=new Float32Array(cells*cells*2);
+    for(let j=0;j<sites.length;j++)sites[j]=.08+.84*random();
+    function relief(x,y){
+      const u=(x/N+1)*cells, v=(y/N+1)*cells, a=Math.floor(u),b=Math.floor(v);
+      let nearest=8,second=8;
+      for(let j=b-1;j<=b+1;j++)for(let k=a-1;k<=a+1;k++){
+        const t=2*((j%cells)*cells+k%cells);
+        const dx=u-k-sites[t],dy=v-j-sites[t+1],d=dx*dx+dy*dy;
+        if(d<nearest){second=nearest;nearest=d;}
+        else if(d<second)second=d;
+      }
+      const gap=Math.sqrt(second)-Math.sqrt(nearest);
+      return (1-.72*nearest)*(.33+.67*gap/(gap+.09));
+    }
     for (let y=0,i=0;y<N;y++) for(let x=0;x<N;x++,i+=4) {
       const a=broad(x,y),b=middle(x,y),c=small(x,y);
       const flow=y+14*a+3*b;
-      data[i]=128+116*a+82*b+54*c;
-      data[i+1]=128+130*ribbon(x,flow)+120*thread(x,flow);
-      data[i+2]=128+142*c+106*(random()-.5);
+      const h=relief(x+27*a+10*b+2.6*c,y+25*broad(y,x)+9*middle(y,x)+2*c);
+      data[i]=128+101*a+69*b+50*c+34*(random()-.5);
+      data[i+1]=128+121*ribbon(x,flow)+103*thread(x,flow)+30*c;
+      data[i+2]=Math.max(0,Math.min(255,246*h+48*c));
     }
     // Tapered, low-opacity pigment filaments. Wrap the edges so that they
     // stay continuous when the sampled plane crosses a tile boundary.
     function trace(x,y,heading,width,steps,level) {
       const phase=random()*6.28;
       for(let i=0;i<steps;i++){
-        heading+=.085*(random()-.5)+.012*Math.sin(i*.16+phase);
+        heading+=.135*(random()-.5)+.024*Math.sin(i*.16+phase);
         x+=.7*Math.cos(heading); y+=.7*Math.sin(heading);
         const r=width*(1-i/steps),alpha=Math.min(.94,1.45*r);
         const ix=Math.floor(x),iy=Math.floor(y);
-        for(let j=iy-2;j<=iy+2;j++)for(let k=ix-2;k<=ix+2;k++){
+        for(let j=iy-3;j<=iy+3;j++)for(let k=ix-3;k<=ix+3;k++){
           const d=Math.sqrt((x-k)*(x-k)+(y-j)*(y-j));
           const m=alpha*Math.min(1,r+.7-d);
           const slot=4*((j&mask)*N+(k&mask))+3;
@@ -35048,7 +35198,13 @@ function HU_organFinish(T,mesh,id) {
         }
       }
     }
-    for(let j=0;j<13;j++)trace(N*random(),N*random(),random()*6.28,1.18,205,2);
+    for(let j=0;j<16;j++){
+      const x=N*random(), y=N*random(), heading=random()*6.28;
+      trace(x,y,heading,1.55,240,2);
+      // Continue across the origin, avoiding an abrupt thick end on a
+      // visible surface. Keep branch scale below the modeled large vessels.
+      trace(x,y,heading+Math.PI,1.55,125,1);
+    }
     const field=new T.DataTexture(data,N,N,T.RGBAFormat,T.UnsignedByteType);
     field.wrapS=field.wrapT=T.RepeatWrapping;
     field.magFilter=T.LinearFilter;
@@ -35058,45 +35214,53 @@ function HU_organFinish(T,mesh,id) {
     return field;
   }
   const field=HU_organFinish.field??=makeField();
-  const [r,g,b,rough,depth,vessel,fibre,scale]=style;
+  const [r,g,b,rough,depth,vessel,fibre,scale,lobules=0]=style;
+  // Local coordinates stay attached while a structure is lifted. Give each
+  // part its own phase so the paired kidneys never share a printed pattern.
+  let phase=2166136261;
+  for (let i=0;i<part.length;i++) phase=Math.imul(phase^part.charCodeAt(i),16777619);
+  const offset=new T.Vector3(phase&255,(phase>>>8)&255,(phase>>>16)&255).multiplyScalar(1/256);
   mat.roughness=rough;
   mat.metalness=0;
   if(mat.isMeshPhysicalMaterial) {
-    mat.clearcoat=.14;
-    mat.clearcoatRoughness=rough+.045;
-    mat.specularIntensity=.91;
+    mat.clearcoat=.17;
+    mat.clearcoatRoughness=rough+.025;
+    mat.specularIntensity=.88;
   }
-  mat.customProgramCacheKey=()=>'hu-organ-finish-1';
+  mat.customProgramCacheKey=()=>'hu-organ-finish-2';
   mat.onBeforeCompile = shader=>{
     shader.uniforms.huOrganField={value:field};
-    shader.uniforms.huOrganPigment={value:new T.Vector3(r,g,b)};
+    shader.uniforms.huOrganPigment={value:new T.Vector4(r,g,b,lobules)};
+    shader.uniforms.huOrganOffset={value:offset};
     shader.uniforms.huOrganParams={value:new T.Vector4(depth,vessel,fibre,scale)};
     shader.vertexShader='varying vec3 huOrganP, huOrganN;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n huOrganP=position; huOrganN=normal;');
     shader.fragmentShader=`
       varying vec3 huOrganP,huOrganN;
       uniform sampler2D huOrganField;
-      uniform vec3 huOrganPigment;
+      uniform vec4 huOrganPigment;
+      uniform vec3 huOrganOffset;
       uniform vec4 huOrganParams;
     `+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
-      vec3 huUV=huOrganP*huOrganParams.w;
+      vec3 huUV=huOrganP*huOrganParams.w+huOrganOffset;
       vec3 huWeight=huOrganN*huOrganN;
       huWeight*=huWeight;
       huWeight/=max(dot(huWeight,vec3(1.)),.001);
       vec4 huTex=huWeight.x*texture2D(huOrganField,huUV.zy+vec2(.34,.24))
                 +huWeight.y*texture2D(huOrganField,huUV.xz+vec2(.71,.58))
                 +huWeight.z*texture2D(huOrganField,huUV.xy+vec2(.17,.81));
-      vec3 huNoise=huTex.rgb-.5;
+      vec3 huNoise=huTex.rgb-vec3(.5,.5,.63);
       float huLine=huTex.a*huOrganParams.y;
       float huStrand=huNoise.g*huOrganParams.z;
-      float huTone=huNoise.r*.24+huNoise.b*.115+huStrand*.33;
-      diffuseColor.rgb*=huOrganPigment*(1.+vec3(.72,1.16,1.23)*huTone)
-                        *(1.-vec3(.15,.49,.39)*huLine);
-      float huHeight=huNoise.r*.42+huNoise.b*.33+huStrand*.54+.09*huLine;
+      float huLobe=huNoise.b*huOrganPigment.w;
+      float huTone=huNoise.r*.62+huNoise.g*.065+huStrand*.48+huLobe*(.51+.25*huNoise.r);
+      diffuseColor.rgb*=huOrganPigment.rgb*(1.+vec3(.64,1.04,1.06)*huTone)
+                        *(1.-vec3(.28,.73,.54)*huLine);
+      float huHeight=huNoise.r*.61+huNoise.g*.12+huStrand*.64+.12*huLine+huLobe*1.15;
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      roughnessFactor=clamp(roughnessFactor-.17*huHeight-.09*huNoise.r,.225,.54);
+      roughnessFactor=clamp(roughnessFactor-.14*huHeight-.12*huNoise.g,.23,.51);
     `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       vec2 huTexels=512.*vec2(length(dFdx(huUV)),length(dFdy(huUV)));
@@ -35106,6 +35270,160 @@ function HU_organFinish(T,mesh,id) {
     `);
   };
   mat.needsUpdate=true;
+}
+
+/* Stable local relief and reflected light on Human tissue. Only the original
+ * indexed surface contributes, so lifting a neighbouring part leaves no
+ * baked-in silhouette. Neither the rest mesh nor its contact normals change.
+ * The reflectance settings are visual approximations in linear colour. */
+function HU_relief(T,lab){
+  function folds(g){
+    if(g.attributes.huFold)return;
+    const p=g.attributes.position,n=g.attributes.normal,idx=g.index?.array;
+    const weight=new Float32Array(p.count);
+    if(idx&&n&&p.count<300000){
+      const a=p.array,b=n.array,count=new Uint16Array(p.count);
+      function edge(u,v){
+        const i=u*3,j=v*3;
+        const x=a[j]-a[i],y=a[j+1]-a[i+1],z=a[j+2]-a[i+2];
+        const d=x*x+y*y+z*z;
+        if(d<1e-12)return;
+        const inv=1/Math.sqrt(d);
+        weight[u]+=(x*b[i]+y*b[i+1]+z*b[i+2])*inv;
+        weight[v]-=(x*b[j]+y*b[j+1]+z*b[j+2])*inv;
+        ++count[u];++count[v];
+      }
+      for(let i=0;i<idx.length;i+=3){
+        const u=idx[i],v=idx[i+1],w=idx[i+2];
+        edge(u,v);edge(u,w);edge(v,w);
+      }
+      // Soften the curvature over adjacent faces. Clamp boundaries and sharp
+      // ridges so they cannot turn into dark outlines or bright cut seams.
+      for(let j=0;j<p.count;j++)
+        weight[j]=count[j]<4?0:Math.max(-.17,Math.min(.36,weight[j]/count[j]));
+      const blend=new Float32Array(p.count);
+      for(let i=0;i<idx.length;i+=3){
+        const u=idx[i],v=idx[i+1],w=idx[i+2];
+        blend[u]+=weight[v]+weight[w];
+        blend[v]+=weight[u]+weight[w];
+        blend[w]+=weight[u]+weight[v];
+      }
+      for(let j=0;j<p.count;j++)
+        if(count[j])weight[j]=.46*weight[j]+.54*blend[j]/count[j];
+    }
+    g.setAttribute('huFold',new T.BufferAttribute(weight,1));
+  }
+  for(const {id,mesh,tissue} of lab.parts){
+    const mat=mesh?.material,g=mesh?.geometry;
+    if(!mat?.isMeshStandardMaterial||!g?.attributes.normal||mat.userData.huLit)continue;
+    const hard=tissue==='bone'||/(?:skull|sternum|rib|clavicle|vertebra|mandible|teeth|bone|breastbone)/i.test(id);
+    const dry=hard||/cartilage|tendon|nerve|ligament/i.test(tissue);
+    const cast=/-(?:valves|chambers|leftVentricle|rightVentricle|rightAtrium|leftAtrium)$/.test(id);
+    const weight=dry?.13:cast?.08:mat.transparent?.68:tissue==='muscle'?.66:1;
+    const original=mat.onBeforeCompile, key=mat.customProgramCacheKey();
+    folds(g);
+    mat.userData.huLit=true;
+    mat.customProgramCacheKey=()=>key+'-hu-relief-1';
+    mat.onBeforeCompile=function(s,renderer){
+      original.call(this,s,renderer);
+      s.uniforms.huFilm={value:new T.Vector3(weight,dry||cast?0:1,mat.transparent?.58:1)};
+      s.vertexShader='attribute float huFold; varying float huBend;\n'+s.vertexShader
+        .replace('#include <begin_vertex>','#include <begin_vertex>\n huBend=huFold;');
+      s.fragmentShader='varying float huBend; uniform vec3 huFilm;\n'+s.fragmentShader
+        .replace('#include <opaque_fragment>',`
+          // Use the actual view ray for the table and a parallel ray in Atlas.
+          vec3 huEye=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
+          float huFacing=clamp(dot(normal,huEye),0.,1.);
+          float huGlance=1.-huFacing;
+          float huCrease=smoothstep(.008,.28,huBend);
+          float huCrown=smoothstep(.018,.17,-huBend);
+          float huOcclusion=1.-.32*huCrease;
+          float huWrap=huFilm.y*huGlance;
+          vec3 huResponse=outgoingLight*(1.+.06*huCrown-.15*huGlance);
+          huResponse+=diffuseColor.rgb*vec3(.135,.050,.032)*huWrap;
+          // Broad reflections from a soft key and strip fill. Rough areas
+          // scatter the highlight, while the wet surface has a second lobe.
+          vec3 huR=reflect(-huEye,normal);
+          float huSmooth=1.-smoothstep(.22,.66,roughnessFactor);
+          float huLeft=clamp(dot(huR,normalize(vec3(-.65,.69,.44))),0.,1.);
+          float huRight=clamp(dot(huR,normalize(vec3(.82,.33,-.29))),0.,1.);
+          float huSoft=pow(huLeft,13.)*.082+pow(huRight,19.)*.092;
+          float huTight=pow(huLeft,112.)*.29+pow(huRight,78.)*.28;
+          float huFresnel=huGlance*huGlance;
+          float huEnergy=huFilm.x*(.36+huSmooth)*(.78+.74*huFresnel);
+          huResponse+=vec3(.97,.99,1.)*huEnergy*(huSoft+huTight*huSmooth+.043*huFresnel);
+          outgoingLight=mix(outgoingLight,huResponse*huOcclusion,huFilm.z);
+          #include <opaque_fragment>
+        `);
+    };
+    mat.needsUpdate=true;
+  }
+}
+
+// Local elastic response for forceps on a prepared muscle. Work in rest
+// coordinates so fingers, pointer and tracked hands drive the same motion.
+// This is an illustrative deformation, not a calibrated tissue simulation.
+function HU_isMuscle(part){
+  return part.tissue==='muscle'||/^chest-(major|minor|intercostals)$/.test(part.id);
+}
+function HU_muscleLift(part,point){
+  if(!HU_isMuscle(part)||part.cuttable)return;
+  const mesh=part.mesh,g=mesh.geometry,p=g.attributes.position,n=g.attributes.normal;
+  if(!p||!n||p.itemSize!==3||n.itemSize!==3||p.count>120000)return;
+  soft?.settle(part.id);
+  mesh.userData.huPulling=true;
+  const base=p.array.slice(),normals=n.array.slice();
+  const inv=mesh.matrixWorld.clone().invert();
+  const center=point.clone().applyMatrix4(inv);
+  inv.setPosition(0,0,0);
+  if(!g.boundingSphere)g.computeBoundingSphere();
+  const sphere=g.boundingSphere.clone();
+  // Radial falloff is continuous, including at the forceps tips. Precompute
+  // weights and their gradients once per grip rather than per animation frame.
+  const radius=Math.min(1.55, Math.max(.65,sphere.radius*.39));
+  const r2=radius*radius, influence=new Float32Array(p.count);
+  for(let j=0,i=0;j<p.count;++j,i+=3){
+    const x=base[i]-center.x,y=base[i+1]-center.y,z=base[i+2]-center.z;
+    influence[j]=r2/(r2+x*x+y*y+z*z);
+  }
+  const offset=point.clone(),elevation=point.clone(),travel=point.clone();
+  const previous=point.clone().set(Infinity,Infinity,Infinity);
+  return {
+    move(hit){
+      if(hit.distanceToSquared(previous)<1e-9)return;
+      previous.copy(hit);
+      travel.copy(hit).sub(point);
+      const d=travel.length();
+      // The contact follows the cursor. Nearby fibres tent upward, the
+      // ends trail behind, and tension eases once the bundle lifts clear.
+      const pull=.77/(1+d*d*.38);
+      elevation.copy(camera.position).sub(hit).normalize()
+        .multiplyScalar(.34*d/(d+.54)).applyMatrix4(inv);
+      offset.copy(travel).multiplyScalar(-pull).applyMatrix4(inv).sub(elevation);
+      offset.clampLength(0,radius*.89);
+      const ax=offset.x,ay=offset.y,az=offset.z;
+      for(let j=0,i=0;j<p.count;++j,i+=3){
+        const h=influence[j],f=1-h,k=2*h*h/r2;
+        p.array[i]=base[i]+elevation.x+ax*f;
+        p.array[i+1]=base[i+1]+elevation.y+ay*f;
+        p.array[i+2]=base[i+2]+elevation.z+az*f;
+        // Transform rest normals by the inverse transpose of the same field.
+        const x=base[i]-center.x,y=base[i+1]-center.y,z=base[i+2]-center.z;
+        const u=normals[i],v=normals[i+1],w=normals[i+2];
+        const slope=k*(ax*u+ay*v+az*w)/(1+k*(ax*x+ay*y+az*z));
+        const a=u-slope*x,b=v-slope*y,c=w-slope*z,invLen=1/(Math.sqrt(a*a+b*b+c*c)||1);
+        n.array[i]=a*invLen;n.array[i+1]=b*invLen;n.array[i+2]=c*invLen;
+      }
+      g.boundingSphere.radius=sphere.radius+offset.length()+elevation.length();
+      p.needsUpdate=n.needsUpdate=true;
+    },
+    restore(){
+      p.array.set(base);n.array.set(normals);
+      p.needsUpdate=n.needsUpdate=true;
+      g.boundingSphere.copy(sphere);
+      delete mesh.userData.huPulling;
+    }
+  };
 }
 
 /* Rotate a copy of the probed structure without moving it on the table.
@@ -35268,6 +35586,8 @@ function HU_mountOrbit(host, key, onTurn) {
     default: throw Error('No 3D preparation for this plate');
   }
   const {group, parts} = lab;
+  HU_finish(T,lab,finishId);
+  HU_relief(T,lab);
   const scene = new T.Scene(), bounds = new T.Box3();
   if (key === 'brain') {
     // Reverse HU_bones' lateral tray pose, preserving left/right handedness.
@@ -35280,7 +35600,6 @@ function HU_mountOrbit(host, key, onTurn) {
   for (const {id,mesh} of parts) {
     mesh.visible = !keep || keep.includes(id.split('-').pop());
     if (!mesh.visible) continue;
-    if (typeof HU_organFinish==='function') HU_organFinish(T,mesh,finishId);
     bounds.expandByObject(mesh,true);
     shown.push(mesh);
   }
@@ -35514,8 +35833,82 @@ function HU_cameraChanged(){
   if(HU_mark && (camera.position.distanceToSquared(HU_mark.position)>1e-5||
       controls.target.distanceToSquared(HU_mark.target)>1e-5))HU_unmark();
 }
+// The live tray and its raycaster share this camera. Only an explicit press
+// moves it; an objective change while pulling tissue leaves the view alone.
+let HU_detailFrame=null;
+function HU_detailLabel(){
+  const b=document.getElementById('huFocus');
+  if(!b)return;
+  if(!HU_current&&!HU_detailFrame){b.remove();return;}
+  b.querySelector('span').textContent=HU_detailFrame?'Fit':'Focus';
+  b.title=HU_detailFrame?'Fit the whole preparation':'Focus on the current structure';
+  b.setAttribute('aria-label',b.title);
+  b.setAttribute('aria-pressed',String(!!HU_detailFrame));
+}
+addEventListener('resize',()=>{
+  // The ordinary table resize handler already fits the whole specimen.
+  if(HU_detailFrame){HU_detailFrame=null;HU_unmark();HU_detailLabel();}
+});
+function HU_detail(mesh){
+  HU_positions();
+  camera.updateMatrixWorld();mesh.updateWorldMatrix(true,false);
+  const m=new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse,mesh.matrixWorld);
+  const vertices=mesh.geometry.attributes.position, v=new THREE.Vector3(), box=new THREE.Box3();
+  for(let i=0;i<vertices.count;i++)box.expandByPoint(v.fromBufferAttribute(vertices,i).applyMatrix4(m));
+  if(box.isEmpty())return;
+  const center=box.getCenter(new THREE.Vector3()),phone=document.body.classList.contains('bioq-phone');
+  const rect=id=>document.getElementById(id)?.getBoundingClientRect();
+  const top=Math.max(rect('obj').bottom,rect('systems')?.bottom||0);
+  const limit=phone?['dock','railfoot']:['hint'];
+  const bottom=Math.min(...limit.map(id=>rect(id)?.top||innerHeight));
+  const halfW=innerWidth*(phone ? .45 : .18),halfH=(bottom-top)*.44;
+  if(halfH<45)return;
+  const f=innerHeight/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
+  // Offset the optical centre into the usable area. Account for each
+  // vertex's depth, including surfaces nearer the camera than the centre.
+  const shift=(innerHeight-top-bottom)/(2*f);
+  let d=camera.position.distanceTo(controls.target)/4;
+  for(let i=0;i<vertices.count;i++){
+    v.fromBufferAttribute(vertices,i).applyMatrix4(m).sub(center);
+    d=Math.max(d,v.z+Math.max(camera.near*2,f*Math.abs(v.x)/halfW,f*Math.abs(v.y+shift*v.z)/halfH));
+  }
+  if(!Number.isFinite(d))return;
+  center.y-=shift*d;
+  controls.target.copy(center).applyMatrix4(camera.matrixWorld);
+  center.z+=d;
+  camera.position.copy(center).applyMatrix4(camera.matrixWorld);
+  controls.update();
+  if(xr)xr.setFocus(...controls.target.toArray());
+  HU_detailFrame=HU_frame;
+}
+function HU_toggleDetail(){
+  if(mouse.down||input.gripping||xr?.isPresenting())return;
+  HU_unmark();
+  if(HU_detailFrame){
+    HU_detailFrame=null;HU_positions();
+  }else{
+    const mesh=parts.find(p=>p.id===HU_current?.target)?.mesh;
+    if(!mesh||!mesh.visible||mesh.userData.sysHidden){shell.say('Use Locate to reveal the structure first.');return;}
+    shell.setStructure(null);shell.setConsoleOpen(false);
+    HU_detail(mesh);
+  }
+  HU_detailLabel();
+}
+function HU_detailControl(next){
+  if(HU_detailFrame!==HU_frame)HU_detailFrame=null;
+  let btn=document.getElementById('huFocus');
+  const show=(next||HU_detailFrame)&&['right-arm','left-arm','right-leg','left-leg','chest','neck','back'].includes(HU_active);
+  if(!show){btn?.remove();return;}
+  if(!btn){
+    btn=document.createElement('button');btn.id='huFocus';btn.type='button';
+    btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4H8M16 4H21V9M21 15V20H16M8 20H3V15"/><circle cx="12" cy="12" r="4"/></svg><span></span>';
+    btn.onclick=HU_toggleDetail;document.getElementById('obj').append(btn);
+  }
+  HU_detailLabel();
+}
 function HU_locate(){
   if(!HU_current){HU_choose();return;}
+  if(HU_detailFrame&&(mouse.down||input.gripping))return;
   if(HU_mark){HU_unmark();return;}
   if(imaging && imaging.mode()!=='off'){shell.say('Turn off imaging to locate the structure.');return;}
   const part=parts.find(p=>p.id===HU_current.target);
@@ -35525,8 +35918,8 @@ function HU_locate(){
   }
   shell.setStructure(null);
   shell.setConsoleOpen(false);
-  HU_positions();
   const mesh=part.mesh;
+  if(HU_detailFrame)HU_detail(mesh);else HU_positions();
   mesh.updateWorldMatrix(true,false);camera.updateMatrixWorld();
   const center=mesh.getWorldPosition(new THREE.Vector3()).project(camera);
   const vertices=mesh.geometry.attributes.position;
@@ -35563,9 +35956,10 @@ function HU_task(next,index){
     btn=document.createElement('button');btn.id='huLocate';btn.type='button';
     btn.onclick=HU_locate;document.getElementById('obj').append(btn);
   }
-  if(HU_current===next&&btn.childElementCount)return;
+  if(HU_current===next&&btn.childElementCount&&(!HU_detailFrame||HU_detailFrame===HU_frame))return;
   HU_unmark();
   HU_current=next;
+  HU_detailControl(next);
   if(next){
     if(index===0)HU_done.delete(HU_active);
     btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg><span>Locate</span>';
@@ -36784,6 +37178,7 @@ function loadSpecimen(id) {
   captureCutRest();
   dissection = createDissection(THREE, {
     scene, camera, group, parts, onEvent,
+    flexMuscle: id==='human'?HU_muscleLift:null,
     requiresPinning: SPECIMENS[id].requiresPinning !== false,
     getRemovalSupport: env && env.getRemovalSupport,
     captureAction: partId => ({ cut: cutting?.snapshot(partId) || null }),
