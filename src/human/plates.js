@@ -2,6 +2,7 @@
 (()=>{
 const $=id=>document.getElementById(id),svgNS='http://www.w3.org/2000/svg';
 const icons={
+atlas:'M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21M5 9L9 10M15 10L19 9M15 14L19 13',
 cube:'M12 1 22 6.5V17.5L12 23 2 17.5V6.5ZM2 6.5 12 12 22 6.5M12 12V23M7 9.2 12 6.5 17 9.2V15L12 18 7 15Z',
 down:'M5 9 12 16 19 9',right:'M9 5 16 12 9 19',x:'m5 5 14 14M5 19 19 5',back:'M20 12H4M11 5 4 12 11 19',
 orbit:'M4 8C-2 12 4 16 12 16S26 12 20 8M8 11C8 0 16 0 16 11M9 19Q12 24 15 19',
@@ -22,6 +23,7 @@ const state={index:0,done:false,tool:'choose',zoom:1,x:0,y:0,lit:false};
 const field=$('field'),history=[],seen=new Set(),points=new Map(),mobile=matchMedia('(orientation:portrait),(max-width:630px) and (min-height:510px)');
 let drag=null,pair=null,frame=null,inflight=null,orbit=null,serial=0,timeout=0,flow=null,baseFit,drawn,tableOpen=false;
 let artState='loading',retained=null;
+let tableObserver,activeStudy,atlasKey,booting=false;
 const artNotice=document.createElement('div'),retry=document.createElement('button');
 artNotice.setAttribute('role','status');
 artNotice.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;text-align:center;max-width:80vw;width:max-content;color:var(--mint);font-size:15px';
@@ -103,12 +105,8 @@ function loadArt(key){
 }
 function paint(){
   const s=current(),p=scene();
-  if(window.HU_ready && $('sheet').dataset.study!==s.key && location.protocol!=='file:'){
-    if(window!==parent && query.get('embed')==='1')parent.postMessage({huPlate:s.key},location.origin);
-    else if(window===parent)window.history.replaceState(null,'','?plate='+s.key);
-  }
-  if(retained&&retained.key!==s.key)retained=null;
-  const resume=retained&&retained.study!==p.study;
+  if(window.HU_ready && $('sheet').dataset.study!==s.key)reportSection(s.key);
+  const resume=retained&&retained.study===p.study;
   $('operate').lastChild.textContent=resume?'Resume':'Dissect';
   $('operate').title=resume?'Resume '+retained.name:'Open the 3D dissection table';
   $('operate').setAttribute('aria-label',resume?'Resume '+retained.name:'Dissect');
@@ -235,32 +233,71 @@ function library(){
   }
   $('library').showModal();cards.querySelector('[aria-current=true]')?.focus();
 }
-function begin(){
+function begin(study){
   if(inflight)return inflight;
   inflight=new Promise((resolve,reject)=>{
     const el=document.createElement('iframe');frame=el;el.id='nativeLab';el.title='Biology Entelloq 3D dissection table';
     const data=$('packedTable');
-    if(data)el.srcdoc=data.content.textContent;else el.src='table.html';
+    if(data)el.srcdoc=data.content.textContent;else el.src='table.html?study='+encodeURIComponent(study);
+    el.inert=true;
     $('table').append(el);
-    const start=performance.now(),id=setInterval(()=>{
-      const w=el.contentWindow;
-      if(w?.huStudio&&w?.__LAB?.ready){
-        clearInterval(id);resolve(w.huStudio);return;
-      }
-      if(w?.__LAB?.error||performance.now()-start>60000){
-        clearInterval(id);el.remove();frame=inflight=null;reject(Error('The 3D table could not start. Check WebGL and your connection.'));
-      }
-    },110);
+    const start=performance.now(),id=setInterval(check,110);
+    function fail(){
+      clearInterval(id);el.remove();frame=inflight=null;
+      reject(Error('The 3D table could not start. Check WebGL and your connection.'));
+    }
+    function check(){
+      try{
+        const w=el.contentWindow;
+        if(w?.huStudio&&w?.__LAB?.ready){
+          clearInterval(id);resolve(w.huStudio);return;
+        }
+        if(w?.__LAB?.error||performance.now()-start>65000)fail();
+      }catch{fail()}
+    }
+    // Failed navigations can yield a browser error page rather than a lab.
+    el.addEventListener('load',()=>{
+      if(!el.contentDocument||!el.contentDocument.getElementById('stage'))fail();
+    },{once:true});
   });
   return inflight;
 }
+// The instrument scene owns the specimen. The atlas only follows the scene
+// when there is a corresponding section; it never resets the native attempt.
+function sectionFor(study){
+  return landmarks.find(i=>scenes[steps[i].key].study===study);
+}
+function reportSection(key){
+  if(location.protocol==='file:')return;
+  if(window!==parent&&query.get('embed')==='1')parent.postMessage({huPlate:key},location.origin);
+  else if(window===parent)window.history.replaceState(null,'','?plate='+key+(tableOpen?'':'&mode=atlas'));
+}
+function syncTable(){
+  if(!tableOpen)return;
+  const study=frame.contentWindow.__LAB.preparation;
+  if(activeStudy===study)return;
+  const previous=activeStudy;
+  activeStudy=study;
+  const index=sectionFor(study);
+  atlasKey=index===undefined?null:steps[index].key;
+  if(atlasKey&&previous!==undefined)reportSection(atlasKey);
+  $('all').lastChild.textContent=study?'Models':'Specimens';
+  $('back').title=atlasKey?'Open '+scenes[atlasKey].model+' in the atlas':'Browse the human anatomy atlas';
+}
+function observeTable(){
+  tableObserver?.disconnect();
+  const region=frame.contentDocument.getElementById('huRegion');
+  tableObserver=new MutationObserver(syncTable);
+  tableObserver.observe(region,{childList:true,attributes:true,attributeFilter:['hidden']});
+  syncTable();
+}
 async function open(kind,study){
   const n=++serial,key=current().key;
-  const keep=!study&&retained?.key===key&&(kind==='table'||(kind==='library'&&retained.study));
+  const keep=!study&&retained?.study===scene().study&&kind!=='orbit';
   study??=keep?retained.study:scene().study;
   stopFlow();cancelGesture();status('Preparing the 3D model…',0);
   try{
-    const studio=await begin();if(n!==serial)return;
+    const studio=await begin(study);if(n!==serial)return;
     if(!keep)await studio.prepare(study);
     if(n!==serial)return;
     status();closeOrbit();
@@ -269,21 +306,43 @@ async function open(kind,study){
       paint();orbit.canvas.focus({preventScroll:true});status('Drag to rotate · Pinch or scroll to zoom');return;
     }
     tableOpen=true;$('table').hidden=false;$('desk').hidden=true;
+    $('preparing').hidden=true;$('all').disabled=false;frame.inert=false;
     if(keep&&studio.resume){
       studio.resume();
       if(kind==='library')allModels();
     }else studio.table(study||scene().study,kind==='library');
+    observeTable();
+    if(atlasKey&&!booting)reportSection(atlasKey);
+    booting=false;
     frame.focus();
-  }catch(e){if(n!==serial)return;console.warn(e.message);back();status('3D could not load. Check WebGL and your connection, then retry.',6500);}
+  }catch(e){
+    if(n!==serial)return;
+    console.warn(e.message);
+    if(booting){
+      $('preparing').querySelector('p').textContent='The 3D table couldn’t start. Check WebGL and your connection, or open the atlas.';
+      $('retryTable').hidden=false;
+    }else status('3D could not load. Check WebGL and your connection, then retry.',6500);
+  }
 }
 function back(){
+  syncTable();
+  const reference=tableOpen?atlasKey:current().key;
   if(tableOpen&&frame){
     const study=frame.contentWindow.__LAB?.preparation;
     const button=frame.contentDocument.getElementById(study?'huRegion':'specbtn');
     const name=button?.innerText.trim().split('\n').pop()||'the dissection table';
-    retained={key:current().key,study,name};
+    retained={study,name};
+    $('home').title='Back to the dissection table';
+    $('home').setAttribute('aria-label',$('home').title);
+    $('home').querySelector('strong').textContent='Back to lab';
   }
-  ++serial;frame?.contentWindow?.huStudio?.pause();tableOpen=false;$('table').hidden=true;$('desk').hidden=false;paint();field.focus();
+  ++serial;booting=false;tableOpen=false;tableObserver?.disconnect();
+  if(frame){frame.inert=true;frame.contentDocument?.defaultView?.huStudio?.pause()}
+  $('table').hidden=true;$('desk').hidden=false;
+  if(reference&&reference!==current().key)show(landmarks.find(i=>steps[i].key===reference),false);
+  else paint();
+  field.focus();
+  if(!reference)library();
 }
 function allModels(){
   const doc=frame?.contentDocument,region=doc?.getElementById('huRegion');
@@ -295,7 +354,16 @@ function leave(){
   if(location.protocol==='file:'){open('table').then(()=>frame?.contentDocument?.getElementById('specbtn')?.click());return}
   location.assign('../#home');
 }
-$('home').onclick=leave;$('jump').onclick=$('layers').onclick=library;
+$('exit').onclick=leave;
+$('home').onclick=()=>{
+  if(!retained)return leave();
+  ++serial;stopFlow();cancelGesture();closeOrbit();
+  $('table').hidden=false;$('desk').hidden=true;frame.inert=false;
+  tableOpen=true;frame.contentWindow.huStudio.resume();observeTable();
+  if(atlasKey)reportSection(atlasKey);
+  frame.focus();
+};
+$('jump').onclick=$('layers').onclick=library;
 $('steps').onchange=e=>show(Number(e.target.value));
 $('advance').onclick=advance;
 $('reset').onclick=()=>{++serial;stopFlow();resetView()};
@@ -322,7 +390,7 @@ for(const d of document.querySelectorAll('dialog')){
   d.addEventListener('click',e=>{if(e.target===d&&e.clientX<d.getBoundingClientRect().left)d.close()});
 }
 document.addEventListener('keydown',e=>{
-  if(document.querySelector('dialog[open]')||tableOpen||e.defaultPrevented||e.target===$('steps'))return;
+  if(document.querySelector('dialog[open]')||booting||tableOpen||e.defaultPrevented||e.target===$('steps'))return;
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();$('undo').click();return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -332,7 +400,7 @@ document.addEventListener('keydown',e=>{
   }
   if(k==='l')library();else if(k==='r')$('reset').click();
   else if(k==='escape'&&orbit)$('model').click();
-  else if(k==='escape'&&window!==parent)leave();
+  else if(k==='escape'&&(retained||window!==parent))$('home').click();
   else if(!orbit&&artState==='ready'){
     if(['+','='].includes(k))zoom(1.3);else if(k==='-')zoom(1/1.3);
     else if(k.startsWith('arrow')){e.preventDefault();state.x+=(Number(k==='arrowright')-Number(k==='arrowleft'))*28;state.y+=(Number(k==='arrowdown')-Number(k==='arrowup'))*28;place();}
@@ -345,13 +413,27 @@ if(location.protocol!=='file:'){
   $('home').title=picker?'Back to specimens':'Back to Biology Entelloq';
   $('home').setAttribute('aria-label',$('home').title);
   $('home').querySelector('i').innerHTML=icon('back');
-  if(picker)$('home').querySelector('strong').textContent='Specimens';
+  if(picker){
+    $('home').querySelector('strong').textContent='Specimens';
+    $('exit').querySelector('i').innerHTML=icon('back');
+    $('exit').lastChild.textContent='Specimens';
+  }
 }
 const first=landmarks.find(i=>steps[i].key===key);
-show(first??0,false);window.HU_ready=true;
+const requested=query.get('study');
+state.index=sectionFor(requested)??first??sectionFor('thorax');
+function startTable(retry=false){
+  booting=true;$('retryTable').hidden=true;$('all').disabled=true;
+  $('prepareTitle').textContent=scene().model;
+  $('preparing').querySelector('p').textContent='Preparing the instruments…';
+  const img=new Image();img.alt='';img.src=window.HU_thumbs[current().key];
+  $('modelPreview').replaceChildren(img);
+  open(location.hash==='#models'?'library':'table',(!retry&&requested)||scene().study);
+}
+$('retryTable').onclick=()=>startTable(true);
 addEventListener('DOMContentLoaded',()=>{
-  if(location.hash==='#models')open('library');
-  else if(query.get('study'))open('table',query.get('study'));
-  else if(query.get('mode')==='table')open('table');
+  if(query.get('mode')==='atlas'||(location.hash&&first!==undefined))back();
+  else startTable();
+  window.HU_ready=true;
 });
 })();

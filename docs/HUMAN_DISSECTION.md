@@ -1,15 +1,23 @@
 # Human studies in the Dissection Lab
 
 Open **Human dissection** on the landing page, Explore or Virtual Labs. The
-hosted Biology route `/#lab/human` loads the desk in the immersive frame
-without preparing a frog first. Search supports the six study routes, with
+hosted Biology route `/#lab/human` opens the thorax on the instrument tray.
+It loads the selected 3D preparation without loading a frog or a full
+illustration first. Probe the lungs to start. The task then uses the
+scalpel and forceps on the model's pericardium. Locate marks a visible
+point on the mesh. Undo reverses actions. Models opens all 24 preparations.
+Search supports the six study routes, with
 `/cage`, `/cavity`, `/heart`, `/kidney`, `/brain` and `/abdomen` appended
-to `/#lab/human`. Choosing another illustration updates that address.
+to `/#lab/human`. Each opens its matching 3D preparation.
 
 The original `/#lab` still opens on the frog. Its **Human anatomy** shortcut
 and the specimen picker both preserve the current attempt underneath.
-The standalone desk remains at `/dissection/`. Open Layers for the six
-illustrations or all 24 preparations. The step number opens a three-step
+The standalone tray is at `/dissection/`. Atlas pauses the scene and opens
+the corresponding illustration where available. Back to lab restores the
+same attempt, even after browsing other illustrations. Dissect on a different
+study starts its preparation. Use Atlas during startup or if WebGL fails
+to open the illustrated guide, also available at `/dissection/?mode=atlas`.
+Layers opens all six illustrations. The step number opens a three-step
 sequence for the current region. The pointer guides printed on the six supplied
 illustrations are visual cues. Only the 3D controls operate on meshes.
 
@@ -33,16 +41,21 @@ are gzip files and must reach the application as binary data.
 
 Run the normal web build and staging checks, then serve `web-dist` over
 localhost. With Chrome and Playwright installed run
-`node tests/human-routes.cjs http://127.0.0.1:8742/` and
-`node tests/human-site.cjs http://127.0.0.1:8742/`, substituting the server
-port. This exercises the nested lab with a clean profile on desktop and phone
-viewports, including the 3D heart, the native dissection and return to the frog.
+`node tests/human-routes.cjs http://127.0.0.1:8742/`,
+`node tests/human-site.cjs http://127.0.0.1:8742/` and
+`node tests/human-tools.cjs http://127.0.0.1:8742/`, substituting the server
+port. The tests use clean profiles at desktop and phone sizes. They check the
+native instruments with pointer and touch input, undo, pauses, the 3D heart,
+the specimen picker and restoring the original frog or fish.
 
 ## Model limits and attribution
 
 These are teaching approximations. The artwork, projected flow paths, registered
 surfaces and simplified organs have different levels of detail. Distances are
-in local display units. The flow illustration advances enlarged tracers in
+in local display units. Certain soft surfaces respond to probe and forceps
+contact with a temporary depression of at most 0.08 model units. Static
+geometry is restored on release. The response has no calibrated force or
+stiffness. The flow illustration advances enlarged tracers in
 artwork coordinates at a nominal pulse of 1.2 cycles per second. The table
 uses separate gravity, surface adhesion, drag, coalescence and timed surface
 film effects on qualifying cuts. Its fluid level is a display preference.

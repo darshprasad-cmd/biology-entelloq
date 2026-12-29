@@ -37,7 +37,19 @@ button i{display:grid;place-items:center;font-style:normal;font-size:1.34em}i sv
 #dock i{font-size:1.55em}#dock button+button:before{content:"";height:50%;width:1px;position:absolute;left:0;background:#fff5}
 #notes{position:absolute;right:max(1.56vw,env(safe-area-inset-right));bottom:max(1.7vh,env(safe-area-inset-bottom));color:#c4cfde}
 #message{pointer-events:none;bottom:calc(max(1.8vh,env(safe-area-inset-bottom)) + clamp(44px,5.64vh,62px) + 24px);border-radius:16px;padding:10px 18px;font-size:15px;max-width:88vw;width:max-content;text-align:center}
-.return{height:calc(46px + env(safe-area-inset-top));font-size:15px}.return button{color:var(--mint)}
+.return{height:calc(46px + env(safe-area-inset-top));font-size:14px;font-weight:600;justify-content:flex-start;gap:6px;background:#050a09;border-bottom:1px solid #b0efdf20;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+.return strong{padding:0 12px 0 4px;letter-spacing:-.02em}
+.return button{color:#c5d8d4;padding-inline:11px;min-height:44px;gap:7px}
+.return i{color:var(--mint);font-size:17px}
+.return #exit{margin-left:auto;color:#e9f8f2}
+.return #exit i{color:inherit}
+#preparing{position:absolute;z-index:2;inset:calc(46px + env(safe-area-inset-top)) 0 0;display:grid;place-content:center;justify-items:center;text-align:center;gap:8px;background:radial-gradient(ellipse at center,#112320,#040909 68%);padding:14px;overflow:auto}
+#prepareTitle{font-size:clamp(18px,3.5vw,25px);letter-spacing:-.03em}
+#modelPreview img{display:block;width:clamp(140px,34vh,250px);max-height:32dvh;object-fit:contain}
+#preparing p{margin:0 0 8px;color:#b0cac1;font-size:14px;max-width:38ch}
+#retryTable{background:#0c3327;border:1px solid #42886e;padding-inline:20px;color:var(--mint);font-weight:600}
+@media(max-width:620px){.return strong{display:none}.return,.return button{gap:5px}.return button{font-size:13px;padding-inline:7px}}
+@media(max-height:380px){#modelPreview{display:none}}
 #nativeLab{position:absolute;inset:calc(46px + env(safe-area-inset-top)) 0 0;border:0;width:100%;height:calc(100% - 46px - env(safe-area-inset-top))}
 #table[hidden]{display:block!important;visibility:hidden;pointer-events:none;z-index:-2}
 dialog{width:min(730px,94vw);padding:22px 24px;max-height:91dvh;overflow-y:auto;background:#10151ffb;color:#f1f6ff;border-radius:21px;border:1px solid #ffffff26;box-shadow:0 24px 80px #0009}

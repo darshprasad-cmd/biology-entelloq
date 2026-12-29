@@ -15,7 +15,7 @@ async function visit(browser, width, height, hash) {
   });
   const path = width+'×'+height+' '+(hash || 'landing');
   const requests = new Set(), errors = [];
-  page.setDefaultTimeout(25000);
+  page.setDefaultTimeout(65000);
   page.on('pageerror', error => errors.push(error.message.slice(0,200)));
   page.on('response', res => {
     const u = new URL(res.url());
@@ -65,7 +65,19 @@ async function visit(browser, width, height, hash) {
     await routeIs(nested ? '#lab' : heart ? hash : '#lab/human');
     await shell.locator('#launcher.on').waitFor();
     const human = nested ? launch.frameLocator('#human-frame') : launch;
-    await human.locator('#desk').waitFor();
+    await human.locator('#preparing[hidden]').waitFor({state:'attached'});
+    const table=human.frameLocator('#nativeLab');
+    await table.locator('#huRegion').waitFor();
+    const initial=await table.locator('#objtxt').evaluate(el=>({
+      task:el.innerText, name:window.__LAB.preparation, tools:document.querySelectorAll('#dock [data-tool]').length
+    }));
+    assert.equal(initial.name,heart?'heart-casts':'thorax');
+    assert.equal(initial.tools,6);
+    assert.match(initial.task,heart?/heart/i:/lungs/i);
+    assert.ok(requests.has('/dissection/table.html'));
+    assert.ok(![...requests].some(path=>path.includes('/dissection/art/')), 'Atlas should load on request');
+    await press(human.locator('#back'));
+    await human.locator('#field[aria-busy=false]').waitFor();
     const desk = await human.locator('#desk').evaluate(() => ({
       path:location.pathname, origin:location.origin, ready:window.HU_ready,
       image:document.querySelector('#art').getAttribute('href')
@@ -75,7 +87,7 @@ async function visit(browser, width, height, hash) {
     assert.ok(desk.ready);
     if (heart) assert.match(desk.image,/heart/i);
     if (!nested) assert.deepEqual(frog(),[], 'Frog resources on direct route');
-    assert.ok(!requests.has('/dissection/table.html'), '3D should start on demand');
+    if(!heart) assert.match(desk.image,/cavity/i);
     // Open and use the library, proving the desk is interactive and unobstructed.
     await press(human.locator('#layers'));
     const plate = heart ? 'brain' : 'heart';
@@ -83,6 +95,9 @@ async function visit(browser, width, height, hash) {
     await human.locator('#art[href*="'+plate+'"]').waitFor({state:'attached'});
     await routeIs(nested ? '#lab' : '#lab/human/'+plate);
     await press(human.locator('#home'));
+    await table.locator('#huRegion').waitFor();
+    assert.equal(await table.locator('#objtxt').innerText(),initial.task);
+    await press(human.locator('#exit'));
     if (nested) {
       await launch.locator('#human-stage').waitFor({state:'detached'});
       await routeIs('#lab');
@@ -100,15 +115,15 @@ async function visit(browser, width, height, hash) {
       await routeIs('#home');
       await press(shell.locator('#home.on .cc-world[data-go="lab"]'));
       await routeIs('#lab/human');
-      await launch.locator('#desk').waitFor();
+      await launch.locator('#table').waitFor();
       await page.goBack({waitUntil:'commit'});
       await routeIs('#home');
       await shell.locator('#launcher.on').waitFor({state:'hidden'});
       await learn.click({trial:true});
       await page.goForward({waitUntil:'commit'});
       await routeIs('#lab/human');
-      await launch.locator('#desk').waitFor();
-      await press(launch.locator('#home'));
+      await launch.frameLocator('#nativeLab').locator('#huRegion').waitFor();
+      await press(launch.locator('#exit'));
       await routeIs('#home');
       await learn.click({trial:true});
     }

@@ -3,6 +3,7 @@
 export function mountHuman({pause, resume}) {
   const cards = document.querySelector('#pick #cards');
   const target = new URL('./index.html', import.meta.url);
+  target.searchParams.set('mode','table');
   if (!cards || document.getElementById('human-choice') || target.origin !== window.origin) return;
 
   const style = document.createElement('style');
